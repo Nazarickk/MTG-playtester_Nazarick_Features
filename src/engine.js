@@ -1081,7 +1081,7 @@ function toZone(c,z){ // move a card from the stack to a zone
   own[z].push(n);
 }
 
-// ---------- KI ----------
+// ---------- Simple AI ----------
 function aiInstants(ev,i){
   const ctrl=i?i.c:G.active;
   const only=ev==='perm'?x=>x===i:ev==='atk'?x=>G.cb?.atks.some(a=>a.id===x.id):null;

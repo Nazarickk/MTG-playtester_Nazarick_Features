@@ -13,7 +13,7 @@ SIDEBOARD:
 A('Moxfield/Archidekt-Format',p.n===7&&p.cmd[0].startsWith('Shil')&&p.unknown.length===1,JSON.stringify([p.n,p.cmd,p.cards,p.unknown,E.suggest('Lightnig Bolt')]));
 const q=E.parseDeck('1 Sol Ring\n30 Swamp\n\n1 Zul Ashur, Lich Lord');A('commander without a heading',q.cmd[0]==='Zul Ashur, Lich Lord');
 const D=k=>E.parseDeck(preList(k));
-function game(){E.newGame([{name:'Du',ai:false,deck:D('zul')},{name:'Talrand',ai:true,sm:false,deck:D('talrand')}],{lvl:2,stop:'smart',start:'me'});E.G.prompts=[];E.advance();return E.G}
+function game(){E.newGame([{name:'You',ai:false,deck:D('zul')},{name:'Talrand',ai:true,sm:false,deck:D('talrand')}],{lvl:2,stop:'smart',start:'me'});E.G.prompts=[];E.advance();return E.G}
 let id=9e5;const inst=(k,o,z,x={})=>{const i={id:id++,k,o,c:o,...x};E.G.players[o][z].push(i);return i};
 const lands=(o,k,n)=>{for(let j=0;j<n;j++)inst(k,o,'bf')};
 E.RND=()=>.3;

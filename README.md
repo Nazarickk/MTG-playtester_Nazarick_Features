@@ -16,6 +16,9 @@ Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs at <
 | `docs/` | finished website and `decks.json` (current decklists) |
 | `tests/` | rule tests (`sc*.js`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
 | `tools/` | fetch decklists, prepare card data |
+| `reference/` | generated list of all rule commands |
+
+New to the code, or planning a port to another language? Start with [HANDOVER.md](HANDOVER.md).
 
 ## Build and test
 

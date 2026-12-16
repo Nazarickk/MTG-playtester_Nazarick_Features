@@ -1,6 +1,6 @@
 const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);let id=9e5,g;
-const new_=()=>{E.newGame([{name:'Du',ai:false,deck:E.parseDeck(preList('zul'))},{name:'T',ai:true,sm:false,deck:E.parseDeck(preList('talrand'))}],{lvl:1,stop:'smart',start:'me'});g=E.G;g.players.forEach(p=>{p.bf=[];p.hand=[]});return g.players[0]};
+const new_=()=>{E.newGame([{name:'You',ai:false,deck:E.parseDeck(preList('zul'))},{name:'T',ai:true,sm:false,deck:E.parseDeck(preList('talrand'))}],{lvl:1,stop:'smart',start:'me'});g=E.G;g.players.forEach(p=>{p.bf=[];p.hand=[]});return g.players[0]};
 const put=(k,z='bf',o=0)=>{const i={id:id++,k,o,c:o};g.players[o][z].push(i);return i};
 const pays=(p,i)=>{const r=E.canCast(p,i);return r&&r.pl.tap.map(x=>p.bf.find(b=>b.id===x).k).sort().join(',')};
 let p=new_();put('Sol Ring');for(let k=0;k<4;k++)put('Swamp');
