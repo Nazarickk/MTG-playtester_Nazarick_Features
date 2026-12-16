@@ -1,12 +1,12 @@
-// Führt die Forge-Datenbank (raw.txt) mit dem Textverständnis aus learn.js zusammen → cards.txt/gz
+// Merges the Forge database (raw.txt) with the text understanding from learn.js → cards.txt/gz
 const fs=require('fs'),vm=require('vm'),zlib=require('zlib');
 const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,mkCard,learn,learnLine,find,norm};';
 const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
 const raw=fs.readFileSync('raw.txt','utf8');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
-const REG=require('./regeln.js');
-// ---------- Feinheiten, die sich aus dem Originaltext ableiten lassen ----------
+const REG=require('./rules.js');
+// ---------- Details that can be derived from the original text ----------
 const TY={creature:'Creature',artifact:'Artifact',enchantment:'Enchantment',instant:'Instant',sorcery:'Sorcery',land:'Land',planeswalker:'Planeswalker',legendary:'Legendary',nonlegendary:'nonLegendary',permanent:'perm',aura:'Aura',equipment:'Equipment',white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless',noncreature:'nonCreature',nonland:'nonLand',basic:'Basic'};
-function sflt(t){ // „basic Plains, Island, or Swamp" → Filter, null wenn unklar, '' = jede Karte
+function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclear, '' = any card
   t=t.trim().replace(/ cards?$/,'').replace(/ permanent$/,' perm');let tail='',m;if(m=t.match(/ cards? with mana value (\d+|X) or (less|greater)$/)||t.match(/ with mana value (\d+|X) or (less|greater)$/)){tail=m[1]==='X'?(m[2]==='less'?'.lt#x+1':null):m[2]==='less'?'.lt'+(+m[1]+1):'.mv'+m[1];if(tail===null)return null;t=t.slice(0,m.index)}
   else if(/ cards? | with | that | named | whose /.test(t+' '))return null;if(!t||t==='card')return tail.slice(1);
   const basic=/^basic /i.test(t);if(basic){t=t.slice(6);if(/^land$/i.test(t))return'Basic'}
@@ -16,48 +16,48 @@ function sflt(t){ // „basic Plains, Island, or Swamp" → Filter, null wenn un
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
-  if(f[6]){if(new RegExp('Add [^\\n]*\\. '+me+' deals 1 damage to you').test(T)){f[6]+='d';hit('Schmerzland')}if(/any (?:color|type) that a land an opponent controls could produce/.test(T)){f[6]+='o';hit('Orchard')}}
+  if(f[6]){if(new RegExp('Add [^\\n]*\\. '+me+' deals 1 damage to you').test(T)){f[6]+='d';hit('pain land')}if(/any (?:color|type) that a land an opponent controls could produce/.test(T)){f[6]+='o';hit('Orchard')}}
   let fx=f[7]?f[7].split(';'):[];
-  if((m=T.match(/you may pay (\d) life\. If you don't, [^.]* enters tapped/))&&!fx.some(x=>x.startsWith('N:t,'))){fx.push('N:t,$'+m[1]);un++;hit('Leben oder getappt')}
+  if((m=T.match(/you may pay (\d) life\. If you don't, [^.]* enters tapped/))&&!fx.some(x=>x.startsWith('N:t,'))){fx.push('N:t,$'+m[1]);un++;hit('life or tapped')}
   for(const l of T.split('\n')){if(/gains?|have|has|"/.test(l.split(/[Ww]ard/)[0]))continue;if(m=l.match(/(?:^|, )[Ww]ard(?: \{(\d+)\}|—Pay (\d+) life|—(Discard a card)|—Sacrifice (a|two|three) (\w+?)s?\b)/)){if(!fx.some(x=>x.startsWith('N:wd'))){fx.push('N:wd,'+(m[1]||(m[2]?'|p'+m[2]:m[3]?'|&D!1':`|&S!${TY[m[5].toLowerCase()]||cap1(m[5])}!${NW[m[4]]}`)));hit('Ward')}}}
-  {const d=/deals? [^.]*damage[^.]*(?:to|and) (?:each|target|that|any|defending|its|the|an?|them)[^.]*(?:opponent|player|controller)|deals? [^.]*damage to (?:them|him)/i.test(T),v=/(?:loses?|lose) [^.]*life/i.test(T.replace(/you lose[^.]*/gi,''));if(d&&!v)fx=fx.map(x=>{if(!/:!{0,2}L,[^,]+,[^Y,]$/.test(x))return x;hit('Schaden statt Verlust');return x+',d'})}
+  {const d=/deals? [^.]*damage[^.]*(?:to|and) (?:each|target|that|any|defending|its|the|an?|them)[^.]*(?:opponent|player|controller)|deals? [^.]*damage to (?:them|him)/i.test(T),v=/(?:loses?|lose) [^.]*life/i.test(T.replace(/you lose[^.]*/gi,''));if(d&&!v)fx=fx.map(x=>{if(!/:!{0,2}L,[^,]+,[^Y,]$/.test(x))return x;hit('damage instead of loss');return x+',d'})}
   if(/[Ww]henever you cast or copy an instant or sorcery spell/.test(T))fx=fx.map(x=>{if(!/^c=Instant\/Sorcery/.test(x))return x;hit('Magecraft');return x.replace(/^c=Instant\/Sorcery/,'mg')});
   fx=fx.filter((x,i)=>!x.startsWith('mg:')||fx.indexOf(x)===i);
-  if(/[Ww]henever an? [^.,]*you control deals combat damage to (?:a player|an opponent|one of your)/.test(T)&&!/one or more [^.,]*deal combat damage/.test(T))fx=fx.map(x=>{if(!/^H=/.test(x))return x;hit('je Kreatur');return x.replace(/^H=/,'Hc=')});
+  if(/[Ww]henever an? [^.,]*you control deals combat damage to (?:a player|an opponent|one of your)/.test(T)&&!/one or more [^.,]*deal combat damage/.test(T))fx=fx.map(x=>{if(!/^H=/.test(x))return x;hit('per creature');return x.replace(/^H=/,'Hc=')});
   if(!fx.some(x=>/^N[^:]*:aw/.test(x))){let q=T.match(/(?:^|\n)(?:If (it's your turn|it's not your turn|you control an? \w+), )?[Yy]ou may ([^.\n]+?) rather than pay (?:this spell's|[^.\n]*?'s) mana cost\./),cd='';
     if(q){const c=altK(q[2]);if(q[1])cd=/not your/.test(q[1])?'?^my':/your turn/.test(q[1])?'?my':'?ctl!'+cap1(q[1].split(' ').at(-1))+'!1';if(c!=null){fx=fx.filter(x=>!(/:\?,/.test(x)&&/rather than pay/.test(x)));fx.push(`N${cd}:aw,${c}`);if(!reg)un++;hit('Alternativkosten')}}
     if(q=T.match(/(?:^|\n)Evoke(?:—([^\n]+)|\s+((?:\{[^}]+\})+))/)){const c=q[2]?altK('pay '+q[2]):altK(q[1].trim().replace(/\.$/,'').replace(/^./,x=>x.toLowerCase()));if(c!=null){fx.push(`N:aw,${c},ev`,'e?ev:ss');if(!reg)un++;hit('Evoke')}}}
   if(f[6]&&/:[^:]*-\d+:/.test(f[6])){const q=T.match(/(?:^|\n)\{T\}: Add \{([WUBRGC])\}\./);if(q&&!f[6].endsWith(q[1]))f[6]+=q[1]}
   if(!reg){
-    if(/When [^.\n]* enters, sacrifice it\. When you do/.test(T)&&!fx.includes('e:ss')){fx.unshift('e:ss');hit('Opfert sich')}
-    if(/[Gg]ain control of[^.]*until end of turn/.test(T))fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2}S,[a-z]+)$/);if(!q)return x;hit('Bis Zugende übernehmen');return q[1]+',e'});
-    if(/tokens? (?:that's|that are) (?:tapped and )?attacking|enters? tapped and attacking/.test(T))fx=fx.map(x=>{if(!/^(k|k2|k=)[^:]*:!{0,2}O,[^,]+,[^,]+,Y$/.test(x))return x;hit('greift mit an');return x+',a'});
-    {const KT=/^(stun|shield|finality|time)$/,q=T.match(new RegExp('[Aa]s long as '+me+' has (no|\\w+) (?:or more )?(\\+1\\/\\+1 |\\w+ )?counters? on it, ')),H=fx.filter(x=>/^N:[NB],/.test(x));if(q&&H.length===1){const k=(q[2]||'').trim(),no=q[1]==='no',c=NW[q[1]]||({eight:8,nine:9,ten:10})[q[1]]||1;const cd=(no?'^':'')+(!k?'cs!'+c:k==='+1/+1'?'c1!'+c:KT.test(k)?`cn!${k}!${c}`:'qc!'+c);fx=fx.map(x=>x===H[0]?x.replace('N:','N?'+cd+':'):x);hit('Bedingte Marken')}
-      const w=T.match(new RegExp('gets \\+(X|\\d)\\/\\+(X|\\d)(?: and has [\\w ,]+)?,? (?:where X is the number of|for each) (\\+1\\/\\+1|\\w+) counters? on '+me));if(w){const z=w[3]==='+1/+1'?'c1':KT.test(w[3])?'c:'+w[3]:'qc',b=fx.join(';');fx=fx.map(x=>/^N:[AB],/.test(x)&&x.includes('?')?x.replace(/\?/g,z):x);if(fx.join(';')!==b)hit('Marken als Zahl')}}
-    // Suchen
+    if(/When [^.\n]* enters, sacrifice it\. When you do/.test(T)&&!fx.includes('e:ss')){fx.unshift('e:ss');hit('sacrifices itself')}
+    if(/[Gg]ain control of[^.]*until end of turn/.test(T))fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2}S,[a-z]+)$/);if(!q)return x;hit('threaten');return q[1]+',e'});
+    if(/tokens? (?:that's|that are) (?:tapped and )?attacking|enters? tapped and attacking/.test(T))fx=fx.map(x=>{if(!/^(k|k2|k=)[^:]*:!{0,2}O,[^,]+,[^,]+,Y$/.test(x))return x;hit('attacks too');return x+',a'});
+    {const KT=/^(stun|shield|finality|time)$/,q=T.match(new RegExp('[Aa]s long as '+me+' has (no|\\w+) (?:or more )?(\\+1\\/\\+1 |\\w+ )?counters? on it, ')),H=fx.filter(x=>/^N:[NB],/.test(x));if(q&&H.length===1){const k=(q[2]||'').trim(),no=q[1]==='no',c=NW[q[1]]||({eight:8,nine:9,ten:10})[q[1]]||1;const cd=(no?'^':'')+(!k?'cs!'+c:k==='+1/+1'?'c1!'+c:KT.test(k)?`cn!${k}!${c}`:'qc!'+c);fx=fx.map(x=>x===H[0]?x.replace('N:','N?'+cd+':'):x);hit('conditional counters')}
+      const w=T.match(new RegExp('gets \\+(X|\\d)\\/\\+(X|\\d)(?: and has [\\w ,]+)?,? (?:where X is the number of|for each) (\\+1\\/\\+1|\\w+) counters? on '+me));if(w){const z=w[3]==='+1/+1'?'c1':KT.test(w[3])?'c:'+w[3]:'qc',b=fx.join(';');fx=fx.map(x=>/^N:[AB],/.test(x)&&x.includes('?')?x.replace(/\?/g,z):x);if(fx.join(';')!==b)hit('counters as number')}}
+    // searching
     const SR=[...T.matchAll(/[Ss]earch (?:your|their) library(?: and\/or graveyard)? for (an?|up to (\w+)|X|(\w+)) (.*?)(?:,| and put|\.)(?= (?:reveal|put|and|then|exile|shuffle)|$|\n| )([^\n]*)/g)];
     const R=fx.filter(x=>/:!{0,2}R,/.test(x)),U=fx.filter(x=>/:!{0,2}U(,|$)/.test(x));
     if(SR.length===1||SR.length&&new Set(SR.map(x=>x[4])).size===1){let t=SR[0][4],k=SR[0][4]+(SR[0][5]||'');const full=T.slice(SR[0].index);let mm=full.match(/library(?: and\/or graveyard)? for (?:an?|up to \w+|X|\w+) ((?:[\w'-]+,? (?:or |and\/or )?)*?cards?(?: with mana value (?:\d+|X) or (?:less|greater))?)\b/);
       const F=mm?sflt(mm[1].replace(/(cards?)( with.*)?$/,(_,c,w)=>'card'+(w||'')).replace(/ card with/,' with').replace(/ card$/,'').replace(/^card$/,'')):null,st=full.split(/\n/)[0];
       if(F!=null){
-        if(R.length&&F!=='Basic'||R.length)fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2}R,[^,]*),([bh])$/);if(!q)return x;const u=q[2]==='b'&&/onto the battlefield(?! tapped)/.test(st)&&!/battlefield tapped|tapped and|onto the battlefield tapped/.test(st)?',u':'';if(F==='Basic'&&!u)return x;hit('Landsuche');return`${q[1]},${q[2]},${F}${u}`});
-        if(U.length)fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2})U(?:,([a-z]?))?(?:,(.*))?$/);if(!q)return x;const d=/on top(?: of (?:your|their) library)?/.test(st)?'t':q[2]||(/into your graveyard/.test(st)?'g':/onto the battlefield/.test(st)?'b':'h'),n=SR[0][2]?NW[SR[0][2]]||1:SR[0][3]?NW[SR[0][3]]||1:1;hit('Kartensuche');return`${q[1]}U,${d},${q[3]?.split(',')[0]||n},${F}`})}}
-    // Reichweite von Zielen
+        if(R.length&&F!=='Basic'||R.length)fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2}R,[^,]*),([bh])$/);if(!q)return x;const u=q[2]==='b'&&/onto the battlefield(?! tapped)/.test(st)&&!/battlefield tapped|tapped and|onto the battlefield tapped/.test(st)?',u':'';if(F==='Basic'&&!u)return x;hit('land search');return`${q[1]},${q[2]},${F}${u}`});
+        if(U.length)fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2})U(?:,([a-z]?))?(?:,(.*))?$/);if(!q)return x;const d=/on top(?: of (?:your|their) library)?/.test(st)?'t':q[2]||(/into your graveyard/.test(st)?'g':/onto the battlefield/.test(st)?'b':'h'),n=SR[0][2]?NW[SR[0][2]]||1:SR[0][3]?NW[SR[0][3]]||1:1;hit('card search');return`${q[1]}U,${d},${q[3]?.split(',')[0]||n},${F}`})}}
+    // scope of targets
     const K=fx.filter(x=>/:!{0,2}K,/.test(x));const tg=[...T.matchAll(/(up to (\w+) |(two|three) )?(?:other )?targets? ([^.]*?)(an opponent controls|you don't control|your opponents control|defending player controls|you control)?(?=[.,;\n]| and | gets| deals|$)/g)];
-    if(K.length===1&&tg.length===1){fx=fx.map(x=>{if(!/:!{0,2}K,/.test(x))return x;const a=x.split(',');while(a.length<6)a.push('');const s=tg[0][5];if(!a[6]&&s&&K[0]===x)a[6]=s==='you control'?'Y':'O';const n=NW[tg[0][2]||tg[0][3]];if(n>1&&a[3]==='1')a[3]=String(n);if(a[6]||n>1)hit('Zielwahl');return a.join(',').replace(/,+$/,y=>a.length>5&&a[6]?'':y)})}
-    // Was genau zurückkommt
-    const G1=fx.filter(x=>/:!{0,2}[Jh],/.test(x));if(G1.length===1&&!G1[0].split(',')[G1[0].includes(':h,')||/:!+h,/.test(G1[0])?2:3]){const q=T.match(/[Rr]eturn (?:up to \w+ |any number of )?(?:other )?(?:another target|target|all|an?|each|X target|two target) ([^.]*?cards?(?: with mana value (?:\d+|X) or (?:less|greater))?) from (?:your|a|their) graveyards?/),F=q&&sflt(q[1].replace(/cards/,'card').replace(/ card with/,' with').replace(/ card$/,''));if(F){fx=fx.map(x=>{if(x!==G1[0])return x;const a=x.split(','),k=/:!{0,2}h,/.test(x)?2:3;while(a.length<=k)a.push('');a[k]=F;return a.join(',')});hit('Rückkehr-Filter')}}
-    // nur angreifende oder blockende Kreaturen
-    {const q=T.match(/(?:all|each|target|of) (attacking or blocking|attacking|blocking) creatures?/),H=fx.filter(x=>/:!{0,2}[WK],/.test(x));if(q&&H.length===1&&!/non-?attacking/.test(T)){const w=q[1]==='attacking'?['atkr']:q[1]==='blocking'?['blkr']:['atkr','blkr'];fx=fx.map(x=>{if(x!==H[0])return x;const a=x.split(','),k=/:!{0,2}W,/.test(x)?4:5;while(a.length<=k)a.push('');a[k]=w.map(y=>(a[k]?a[k].split('/').map(z=>z+'.'+y).join('/'):'Creature.'+y)).join('/');return a.join(',')});hit('Angreifer')}}
-    // Zurückholen: getappt, Endgültigkeit, −1/−1
-    const J=fx.filter(x=>/:!{0,2}J,/.test(x));if(J.length===1){let z='';if(/graveyard[^.]*to the battlefield tapped|battlefield tapped/.test(T))z+='t';if(/with a finality counter/.test(T))z+='f';if(/with a -1\/-1 counter on/.test(T))z+='-';if(z){fx=fx.map(x=>{if(!/:!{0,2}J,/.test(x))return x;const a=x.split(',');while(a.length<4)a.push('');a[4]=z;hit('Rückkehr');return a.join(',')})}}
-    if(/You lose life equal to (?:its|that [\w ]+'s) mana value/.test(T)){fx=fx.map(x=>{const y=x.replace(/:L,(\?|tm),Y$/,':L,Tm,Y');if(x!==y)hit('Manawert');return y})}
-    if(/[Ii]ts controller gains life equal to its power/.test(T)){if(!fx.some(x=>/:H,Tp,Z/.test(x))){fx=fx.filter(x=>!/^S:H,(\?|tp)/.test(x));fx.push('S:H,Tp,Z');hit('Beherrscher')}}
-    // Wie viele Möglichkeiten?
-    if(fx.some(x=>/:!/.test(x))&&!fx.some(x=>x.startsWith('N:mx'))){const x=!/[Cc]hoose one\. If/.test(T)&&/[Cc]hoose (one or both|one or more|two|three|up to two|up to three|up to four|any number)/.exec(T);if(x){fx.push('N:mx,'+({'one or both':2,'one or more':9,two:2,three:3,'up to two':2,'up to three':3,'up to four':4,'any number':9})[x[1]]);hit('Modus')}}
+    if(K.length===1&&tg.length===1){fx=fx.map(x=>{if(!/:!{0,2}K,/.test(x))return x;const a=x.split(',');while(a.length<6)a.push('');const s=tg[0][5];if(!a[6]&&s&&K[0]===x)a[6]=s==='you control'?'Y':'O';const n=NW[tg[0][2]||tg[0][3]];if(n>1&&a[3]==='1')a[3]=String(n);if(a[6]||n>1)hit('target choice');return a.join(',').replace(/,+$/,y=>a.length>5&&a[6]?'':y)})}
+    // what exactly comes back
+    const G1=fx.filter(x=>/:!{0,2}[Jh],/.test(x));if(G1.length===1&&!G1[0].split(',')[G1[0].includes(':h,')||/:!+h,/.test(G1[0])?2:3]){const q=T.match(/[Rr]eturn (?:up to \w+ |any number of )?(?:other )?(?:another target|target|all|an?|each|X target|two target) ([^.]*?cards?(?: with mana value (?:\d+|X) or (?:less|greater))?) from (?:your|a|their) graveyards?/),F=q&&sflt(q[1].replace(/cards/,'card').replace(/ card with/,' with').replace(/ card$/,''));if(F){fx=fx.map(x=>{if(x!==G1[0])return x;const a=x.split(','),k=/:!{0,2}h,/.test(x)?2:3;while(a.length<=k)a.push('');a[k]=F;return a.join(',')});hit('return filter')}}
+    // only attacking or blocking creatures
+    {const q=T.match(/(?:all|each|target|of) (attacking or blocking|attacking|blocking) creatures?/),H=fx.filter(x=>/:!{0,2}[WK],/.test(x));if(q&&H.length===1&&!/non-?attacking/.test(T)){const w=q[1]==='attacking'?['atkr']:q[1]==='blocking'?['blkr']:['atkr','blkr'];fx=fx.map(x=>{if(x!==H[0])return x;const a=x.split(','),k=/:!{0,2}W,/.test(x)?4:5;while(a.length<=k)a.push('');a[k]=w.map(y=>(a[k]?a[k].split('/').map(z=>z+'.'+y).join('/'):'Creature.'+y)).join('/');return a.join(',')});hit('attackers')}}
+    // reanimation: tapped, finality, −1/−1
+    const J=fx.filter(x=>/:!{0,2}J,/.test(x));if(J.length===1){let z='';if(/graveyard[^.]*to the battlefield tapped|battlefield tapped/.test(T))z+='t';if(/with a finality counter/.test(T))z+='f';if(/with a -1\/-1 counter on/.test(T))z+='-';if(z){fx=fx.map(x=>{if(!/:!{0,2}J,/.test(x))return x;const a=x.split(',');while(a.length<4)a.push('');a[4]=z;hit('return');return a.join(',')})}}
+    if(/You lose life equal to (?:its|that [\w ]+'s) mana value/.test(T)){fx=fx.map(x=>{const y=x.replace(/:L,(\?|tm),Y$/,':L,Tm,Y');if(x!==y)hit('mana value');return y})}
+    if(/[Ii]ts controller gains life equal to its power/.test(T)){if(!fx.some(x=>/:H,Tp,Z/.test(x))){fx=fx.filter(x=>!/^S:H,(\?|tp)/.test(x));fx.push('S:H,Tp,Z');hit('controller')}}
+    // how many modes?
+    if(fx.some(x=>/:!/.test(x))&&!fx.some(x=>x.startsWith('N:mx'))){const x=!/[Cc]hoose one\. If/.test(T)&&/[Cc]hoose (one or both|one or more|two|three|up to two|up to three|up to four|any number)/.exec(T);if(x){fx.push('N:mx,'+({'one or both':2,'one or more':9,two:2,three:3,'up to two':2,'up to three':3,'up to four':4,'any number':9})[x[1]]);hit('mode')}}
   }
   f[7]=fx.join(';');return un}
-function altK(t){ // „pay 1 life and exile a blue card from your hand“ → MANA|MARKEN
+function altK(t){ // "pay 1 life and exile a blue card from your hand" → MANA|FLAGS
   let mana='',fl='',ex='';const CO={white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green'};
   for(const s of t.trim().replace(/,$/,'').split(/ and (?=pay|exile|return|sacrifice|discard|tap)/)){let q;
     if(q=s.match(/^pay ((?:\{[^}]+\})+)$/))mana+=[...q[1].matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace('/','')).map(x=>x.length>1?`(${x})`:x==='0'?'':x).join('');
@@ -80,10 +80,10 @@ for(const l of A.split('\n')){
   const nA=[...have.keys()].filter(k=>/^[aL]/.test(k)).length,lA=r.ab.filter(a=>/^[aL]/.test(a.tr[0])).length;let un=0,hint=0,cov=0;const seen=new Set(),N=(have.get('N')||[]);let nUsed=0;
   {const L=r.ab.filter(a=>a.ok&&a.tr[0]==='N').flatMap(a=>a.fx).filter(x=>/^N\?[^:]*:e,/.test(x));if(L.length&&!r.ab.some(a=>a.fx?.some(x=>/^N:e,/.test(x)))){for(let k=fx.length;k--;)if(/^N:e,/.test(fx[k]))fx.splice(k,1);const N2=have.get('N');if(N2)for(let k=N2.length;k--;)if(/^N:e,/.test(N2[k]))N2.splice(k,1)}}
   const CO=/:!{0,2}(ct,|dbc|bol|adp|mons|ren|spm|pr\b|qc|rmc|P,-|P,)/;
-  for(const a of r.ab){ // Marken, die in der Datenbank fehlen, aus dem Text nachtragen
+  for(const a of r.ab){ // add counters missing from the database based on the text
     if(!a.ok||a.tr.length!==1||!a.fx.length||r.ab.filter(z=>z.tr[0]===a.tr[0]).length>1)continue;const t=a.tr[0],cn=a.fx.some(x=>CO.test(x)),ck=/^a.*(Q\d|&[CcE]!)/.test(t);if(!cn&&!ck)continue;
     let old=null;if(ck){const mn=t.slice(0,t.indexOf('|')+1);old=[...have.keys()].find(k=>k.startsWith(mn)&&/x/.test(k.split('|')[1]?.split('&')[0]||''))}else if(have.has(t)&&!a.fx.every(x=>have.get(t).some(y=>(y.match(/:!{0,2}(\w+)/)||[])[1]===(x.match(/:!{0,2}(\w+)/)||[])[1])))old=t;
-    if(old==null)continue;const O=have.get(old);const k=fx.indexOf(O[0]);for(const x of O)fx.splice(fx.indexOf(x),1);fx.splice(k,0,...a.fx);have.delete(old);have.set(t,a.fx);gs['Marken ergänzt']=(gs['Marken ergänzt']||0)+1}
+    if(old==null)continue;const O=have.get(old);const k=fx.indexOf(O[0]);for(const x of O)fx.splice(fx.indexOf(x),1);fx.splice(k,0,...a.fx);have.delete(old);have.set(t,a.fx);gs['counters added']=(gs['counters added']||0)+1}
   for(const a of r.ab){
     if(a.tr[0]==='mana'){if(!f[6]&&!fx.some(x=>x.includes(':M,'))){un++}else cov++;continue}
     if(a.tr[0]==='N'){if(a.ok&&a.fx.length){const op=a.fx[0].split(',')[0];if(N.some(x=>x.split(',')[0]===op)){nUsed++;cov++}else{fx.push(...a.fx);added++;cov++}}else if(a.ok)cov++;else if(N.length+(/[0jUzZt]/.test(f[5])?1:0)>nUsed){nUsed++;cov++}else un++;continue}
@@ -92,15 +92,15 @@ for(const l of A.split('\n')){
       if(a.ok&&a.tr.length===1&&have.has(a.tr[0])&&r.ab.filter(z=>z.tr[0]===a.tr[0]).length===1){const h=have.get(a.tr[0]),z=a.fx.map(x=>x.replace(/O,(\w+),\{([^~}]*)[^,]*/,(_,n,t)=>'O,'+n+','+t));const g=h.map(x=>x.replace(/:O,([^,]+),(\d+)/,(_,n,k)=>':O,'+n+','+X.TOK[+k].n));const nrm=L=>L.map(x=>x.replace(/,+$/,'').replace(/\?o1/,'').replace(/,Y$/,'')).sort().join(' ; ');if(nrm(z)===nrm(g))agree.ja++;else{agree.nein++;const k=nrm(z).replace(/\d+/g,'#').slice(0,70)+'  ≠ DB  '+nrm(g).replace(/\d+/g,'#').slice(0,70);(mis[k]??=[]).push(name)}}
       if(!tr.length)continue}
     const add=a.fx.filter(x=>tr.includes(base(x)));fx.push(...add);added++;if(a.ok)cov++;else{un++;hint++;addQ++}}
-  // Zeilen ohne erkannten Auslöser
+  // lines without a recognized trigger
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'no')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
-// neue Spielsteine anhängen und Verweise auflösen
+// append new tokens and resolve references
 let lines=out.map(l=>l.replace(/\{[^,;@\t]*~[^,;@\t]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});fs.writeFileSync('cards.gz',g);
-{const N=new Set(out.map(l=>l.split('\t')[0].replace(/^>/,'')));for(const k in REG)if(!N.has(k))console.log('Regel ohne Karte:',k)}console.log(gs);console.log(st,{added,addQ,agree,tok:tk.length-n0},txt.length,g.length);
+{const N=new Set(out.map(l=>l.split('\t')[0].replace(/^>/,'')));for(const k in REG)if(!N.has(k))console.log('Rule without card:',k)}console.log(gs);console.log(st,{added,addQ,agree,tok:tk.length-n0},txt.length,g.length);
 if(process.argv[2]){console.log(Object.entries(mis).sort((a,b)=>b[1].length-a[1].length).slice(0,+process.argv[2]).map(([k,v])=>v.length+' '+k+'   ['+v.slice(0,2)+']').join('\n'));console.log(Object.entries(unT).sort((a,b)=>b[1]-a[1]).slice(0,+process.argv[2]).map(x=>x[1]+' '+x[0]).join('\n'))}

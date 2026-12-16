@@ -1,5 +1,5 @@
-// ---------- Kartentext in Regeln übersetzen ----------
-// Nutzt dieselbe Kurzschrift wie die Datenbank. Was nicht verstanden wird, erscheint zum richtigen Zeitpunkt als Hinweis mit Originaltext.
+// ---------- Translate card text into rules ----------
+// Uses the same shorthand as the database. Whatever isn't understood appears at the right moment as a prompt with the original text.
 const LK={flying:'F',reach:'R',trample:'T',haste:'H',vigilance:'V',deathtouch:'D',lifelink:'L','first strike':'1','double strike':'2',indestructible:'I',hexproof:'X',shroud:'X',menace:'M',flash:'f',defender:'d',ward:'W',undying:'u',persist:'p',myriad:'&',fear:'i',infect:'n',wither:'o',intimidate:'i',delve:'v',improvise:'%',convoke:'$',swampwalk:'s',shadow:'0',horsemanship:'0'};
 const LNULL=/^(partner( with .+)?|partner—.+|choose a background|changeling|devoid|companion.*|friends forever|doctor's companion|split second|ascend|devoid|banding|start your engines!|read ahead|protection from .+)$/i;
 const LN={a:'1',an:'1',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',twelve:'12',thirteen:'13',twenty:'20',x:'x','that many':'@','that much':'@'};
@@ -8,11 +8,11 @@ const ln=s=>{s=s.toLowerCase();return/^\d+$/.test(s)?s:LN[s]??null};
 let LTY=null;const ltypes=()=>{if(LTY)return LTY;LTY=new Map();for(const c of new Set(DB.values()))for(const x of[c,c.back])if(x&&!/Plane|Scheme/.test(x.t))for(const t of x.t.split(' '))if(/^[A-Z][a-z'-]+$/.test(t)&&t.length>2)LTY.set(t.toLowerCase(),t);for(const c of TOK)for(const t of c.t.split(' '))if(/^[A-Z][a-z]+$/.test(t))LTY.set(t.toLowerCase(),t);return LTY};
 const lcol={white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless'};
 const sing=w=>{const T=ltypes();if(T.has(w))return T.get(w);for(const[a,b]of[[/ves$/,'f'],[/ies$/,'y'],[/es$/,''],[/s$/,''],[/men$/,'man'],[/ves$/,'fe']]){const x=w.replace(a,b);if(x!==w&&T.has(x))return T.get(x)}return null};
-// Beschreibung einer Karte → {flt, ts, who, other}
-// Markenarten: +1/+1 → p1, −1/−1 → m1, Fähigkeitsmarken → Buchstabe, sonst der Name
+// description of a card → {flt, ts, who, other}
+// kinds of counters: +1/+1 → p1, −1/−1 → m1, keyword counters → letter, otherwise the name
 const lck=k=>{k=k.toLowerCase().replace(/−/g,'-').trim();return k==='+1/+1'?'p1':k==='-1/-1'?'m1':k==='loyalty'?'loy':LK[k]&&/^[FRTHVDL12IXM]$/.test(LK[k])?LK[k]:/^[a-z]+$/.test(k)?k:null};
 const LKI="(\\+1\\/\\+1|[−-]1\\/[−-]1|[a-z]+(?: strike)?)",CTG=/^(fade|stun|shield|finality|time|.|p1|m1|loy)$/;
-function lput(n,k,w,X){ // „put N K counters on W“
+function lput(n,k,w,X){ // "put N K counters on W"
   k=lck(k);if(!k||!n)return null;w=w.toLowerCase().trim();let W=null,flt='',mx='',q;
   if(/^(~|it|this \w+|itself|him|her|them)$/.test(w))W=w==='them'?null:w==='it'?'I':'S';else if(/^that (creature|permanent|token|artifact)$/.test(w))W='J';else if(/^(equipped|enchanted) creature$/.test(w))W='X';
   else if(/^each other creature you control$/.test(w))W='O';else if(q=w.match(/^each (?:of up to|of) (\w+)(?: other)? (target .+)$/)){mx=ln(q[1]);if(!mx)return null;const z=lnp(q[2]);if(!z)return null;W='T';flt=z.flt==='Creature'?'':z.flt}
@@ -47,7 +47,7 @@ function lnp(s){
   if(!out.length)return null;
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')];if(!c)return null;o+=c}return o};
-// Menge: „X, where X is …“, „for each …“, „equal to …“
+// amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(m=s.match(/^(?:the number of )?(.+?) in your graveyard$/)){const q=lnp(m[1]);return q&&'g'+q.flt}
   if(/^(the number of )?cards in your hand$/.test(s))return'hn';if(/^(the number of )?(your )?opponents?( you have)?$/.test(s))return'fo';
@@ -61,12 +61,12 @@ const P2=(a,b)=>{const f=x=>x.replace('−','-').replace('+','').toLowerCase();r
 const tokSpec=(n,pt,col,kw,t)=>'{'+[n,pt||'',col||'',kw||'',t].join('~');
 const lcols=s=>[...'WUBRG'].filter((_,i)=>['white','blue','black','red','green'][i]&&s.includes(['white','blue','black','red','green'][i])).join('');
 const NT={treasure:1,food:1,clue:1,blood:1,map:1,powerstone:1};
-// Ein Satzteil → Liste von Effekten, null = nicht verstanden, [] = ohne Wirkung
+// a clause → list of effects, null = not understood, [] = no effect
 function lcl(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   const tail=(re)=>{const r=s.match(re);return r};
   if(/^(shuffle|shuffle your library|then shuffle|that player shuffles|reveal (?:it|that card|them|those cards)|activate (?:this ability )?only (?:as a sorcery|once each turn|during your turn)|do this only once each turn|this ability triggers only once each turn|it can't be regenerated|they can't be regenerated|choose new targets for the copy|you may choose new targets for the copy)$/i.test(s))return[];
-  // Mengenzusatz
+  // amount suffix
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1]}
   else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to .+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
@@ -94,7 +94,7 @@ function lcl(s,X){
   if(R('you become the monarch'))return['m'];if(R('take an extra turn after this one'))return['Z'];if(R('prevent all combat damage that would be dealt this turn(?:.*)'))return['V'];
   if(R('discover (\\d+|x)'))return['dc,'+N(m[1])];
   if(R('amass (?:\\w+ )?(\\d+|x)'))return['O,1,'+tokSpec('Army','0/0','B','','Token Creature Army')+',Y'].map(x=>N(m[1])==='1'?x.replace('0/0','1/1'):x.replace('0/0',N(m[1])+'/'+N(m[1])));
-  // Zerstören, exilieren, zurückschicken
+  // destroy, exile, return
   if(R('(destroy|exile) (?:up to (?:one|two|three|x) )?(?:other |another )?(target .+)')){if(/graveyard/.test(L)){if(/^exile target (?:player|opponent)'s graveyard$/.test(L))return['G,P'];if(/^exile (?:up to one )?target card from (?:a|an opponent's|target player's) graveyard$/.test(L))return['G,1'];return null}
     if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));return q&&['e,1']}
     if(/ until ~ leaves the battlefield$/.test(L))m[2]=m[2].replace(/ until ~.*$/i,'');
@@ -107,7 +107,7 @@ function lcl(s,X){
   if(R('sacrifice (?:~|it|this \\w+)'))return['ss'];if(R('exile ~'))return['xs'];
   if(R('counter target (.+?)(?: unless its controller pays \\{(\\d+|x)\\})?')){const k={spell:'A','creature spell':'c','noncreature spell':'n','instant or sorcery spell':'i','activated or triggered ability':0}[m[1].toLowerCase()];return k?[`C,${k},${m[2]?.toLowerCase()||''}`]:null}
   if(R('gain control of (target .+?)(?: until end of turn| for as long as .+)?')){q=lnp(m[1]);return q&&!/until end/.test(L)?['S,'+q.ts]:null}
-  // Werte und Marken
+  // stats and counters
   const G1='([+−-](?:\\d+|x))\\/([+−-](?:\\d+|x))';
   if(R(`(.+?) (?:gets?|get) ${G1}(?: and (?:gains?|have|has) (.+?))?(?: until end of turn)?`)){if(!/until end of turn/i.test(s))return null;const[a,b]=P2(m[2],m[3]),k=m[4]?lkw(m[4]):'';if(k==null)return null;const w=m[1].toLowerCase(),c=x=>cnt&&/^-?(1|x)$/.test(x)?(x[0]==='-'?'-':'')+cnt:x;
     if(/^(~|it|this creature)$/.test(w))return a[0]==='-'?null:[`b,${c(a)},${b[0]==='-'?0:c(b)},${k}`];
@@ -129,19 +129,19 @@ function lcl(s,X){
   if(R('tap (up to (?:one|two) )?(target .+)')){q=lnp(m[2]);return q&&q.who!=='Y'?[`t,${q.ts}`]:null}
   if(R('add (.+)')){const a=[...m[1].matchAll(/\{(.)\}/g)].map(x=>x[1]);if(a.length&&!/ or |any/.test(m[1])&&new Set(a).size===1)return[`M,${a[0]},${a.length}`];if(/^one mana of any color$/i.test(m[1]))return['M,WUBRG,1'];if(/^(two|three) mana (?:of any one color|in any combination of colors)$/i.test(m[1]))return[`M,WUBRG,${/two/i.test(m[1])?2:3}`];return null}
   if(R('(?:~|it|this creature) fights (?:up to one )?(?:other |another )?target creature(?: you don\'t control| an opponent controls)?'))return['F,S'];if(R("target creature you control fights (?:another )?target creature(?: you don't control| an opponent controls)?")||R("target creature you control deals damage equal to its power to target creature(?: or planeswalker)? you don't control"))return['F,C'];
-  // Opfern lassen
+  // make someone sacrifice
   if(R('(.+?) sacrifices? # (.+)')){const w=lwho(m[1]);q=lnp(m[3].replace(/ of (?:their|his or her) choice$/,''));return w&&q?[`E,${q.ts},${N(m[2])},${w},${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}`]:null}
-  // Bibliothek durchsuchen
+  // search the library
   if(R('search your library for (?:up to )?# (.+?) cards?,(?: reveal (?:it|that card|them|those cards),)? (?:and )?put (?:it|that card|them|those cards|one|that permanent) (onto the battlefield|into your hand|into your graveyard|on top)( tapped)?(?:.*)')){n=ln(m[1]);const k=m[2].toLowerCase(),h=/hand/i.test(m[3]),b=/battlefield/i.test(m[3]);if(/land|plains|island|swamp|mountain|forest/.test(k))return b||h?[`R,${n},${b?'b':'h'}`]:null;if(/graveyard/i.test(m[3]))return['U,g,'+n];return b?['U,b']:['U']}
   if(R('search your library for a card, put (?:it|that card) into your hand')||R('search your library for a card and put that card into your hand'))return['U'];
-  // Friedhof
+  // graveyard
   if(R('return (?:up to (?:one|two|three) )?(?:# )?(?:other )?(target )?(.+?) cards?(?: with .+?)? from your graveyard to (the battlefield|your hand|the top of your library)(?: tapped)?')){if(/ with (?!mana value)/.test(L))return null;const mv=L.match(/with mana value (\d+) or less/);q=lnp(m[3].replace(/^(a|an) /i,''));if(!q)return null;const f=(q.flt||'')+(mv?'.lt'+(+mv[1]+1):''),k=L.match(/up to (two|three)|^return (two|three)/);n=k?ln(k[1]||k[2]):'1';return/battlefield/.test(m[4])?[`J,${n},Y,${f}`]:[`h,${n},${f},${/hand/.test(m[4])?'h':'t'}`]}
   if(R('return target card from your graveyard to your hand'))return['h,1,,h'];
   if(R('put target (.+?) card from (?:a|any) graveyard onto the battlefield under your control')){q=lnp(m[1]);return q&&[`J,1,A,${q.flt}`]}
   if(R('return (?:~|it|this card) (?:from your graveyard )?to (?:your|its owner\'s) hand'))return['i'];
-  // Von der Hand ins Spiel
+  // from hand onto the battlefield
   if(R('put (?:a|an) (.+?) card from your hand onto the battlefield(?: tapped)?')){q=lnp(m[1]);return q&&[/^land$/i.test(m[1])?'pl,1':`pa,1,${q.flt},`]}
-  // Spielsteine
+  // tokens
   if(R('(?:you )?create # (tapped )?(.+?) (?:artifact )?tokens?(?: with (.+?))?(?: that\'s tapped and attacking| that are tapped and attacking)?')){n=N(m[1]);let d=m[3].toLowerCase();if(!n)return null;
     if(NT[d])return[`O,${n},${tokSpec(cap1(d))},Y`];
     const p=d.match(/^(?:legendary )?(\d+|x)\/(\d+|x) (.+?) (artifact |enchantment )?creature$/);if(!p||/x/.test(p[1]+p[2]))return null;const c=lcols(p[3]);const ty=p[3].replace(/\b(white|blue|black|red|green|colorless|and|multicolored)\b,?/g,' ').trim().split(/\s+/).map(w=>w==='artifact'||w==='enchantment'?null:sing(w)||cap1(w)).filter(Boolean).join(' ');const k=m[4]?lkw(m[4].replace(/"[^"]*"/g,'').trim()):'';if(k==null||/"/.test(s)||!ty)return null;
@@ -157,7 +157,7 @@ function ldmg(n,w){w=w.toLowerCase().trim();let q;if(/ and /.test(w)){const a=w.
   if(/^target /.test(w)||/^up to one target/.test(w)){if(/player|opponent/.test(w))return[`K,cpf,#${n},1,,`];q=lnp(w);return q&&[`K,${q.ts},#${n},1,,${/^(Creature|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}`]}
   if(/^each /.test(w)){q=lnp(w);return q&&!q.other&&/c/.test(q.ts)?[`W,${q.ts.replace(/[^cp]/g,'')},#${n},${q.who==='O'?'O':'A'},${q.flt==='Creature'?'':q.flt}`]:null}return null}
 const QT=s=>'?,'+s.replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
-// Ganzer Effekttext → {fx, ok}
+// whole effect text → {fx, ok}
 function leff(t){
   t=t.trim();let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
   if(m=t.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. (?:If|When) you do, (.+)$/is)){pay='~'+(/^(\{E\})+$/.test(m[1])?'|&E!'+m[1].length/3:/life/.test(m[1])?'|p'+parseInt(m[1]):lcost(m[1])+'|');t=m[2]}
@@ -170,7 +170,7 @@ function leff(t){
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
-// Aktivierungskosten → 'aKOSTEN|FLAGS'
+// activation cost → 'aCOST|FLAGS'
 function lac(c){let m='',fl='',ex=[];for(const p0 of c.split(/, (?:and )?/)){const p=p0.trim();let q,r;
     if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
     else if(/^sacrifice (~|this \w+)$/i.test(p))fl+='s';else if(r=p.match(/^pay (\d+) life$/i))fl+='p'+r[1];
@@ -180,7 +180,7 @@ function lac(c){let m='',fl='',ex=[];for(const p0 of c.split(/, (?:and )?/)){con
     else if(/^remove a counter from a permanent you control$/i.test(p))ex.push('&c!1');else if(/^pay (\{E\})+$/i.test(p))ex.push('&E!'+p.match(/\{E\}/gi).length);
     else if(/^(exile|remove|tap|put|return|reveal|discard|sacrifice|pay|exert|mill|collect|waterbend|forage)/i.test(p))fl+='x';else return null}
   return'a'+m+'|'+fl+ex.join('')}
-// Auslöser → Liste von Kürzeln
+// trigger → list of codes
 function ltrig(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( under your control)?/g,'$1').replace(/ for the first time each turn| during your turn$/,'');let m,q;const o=/first time each turn/.test(s)?'?o1':'';
   const R=re=>m=t.match(new RegExp('^(?:'+re+')$','i')),f=(k,n,d)=>{const q=lnp(n);return q&&(!d||q.who===d||q.who==='A'&&d==='A')?[k+'='+(q.flt||'')+o]:null};
   const me='(?:~|this \\w+)';
@@ -206,7 +206,7 @@ function ltrig(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( under
   if(R('the beginning of your end step'))return['z'];if(R('the beginning of (?:each|the) (?:player\'s )?end step'))return['zA'];if(R("the beginning of each opponent's end step"))return['zO'];if(R('the beginning of combat on your turn'))return['bc'];if(R('the beginning of your (?:postcombat|second) main phase'))return['M'];
   return null}
 const SPL=/\b(Instant|Sorcery)\b/;
-// Karte lernen. d: {n, cost, t, pt, o}. Liefert {kw, fx, mana, un, ab}
+// learn a card. d: {n, cost, t, pt, o}. Returns {kw, fx, mana, un, ab}
 function learn(d){
   const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
   o=o.split(d.n).join('~');if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
@@ -215,11 +215,11 @@ function learn(d){
   const add=(trs,e0,txt)=>{const k=trs.map(tr=>{const itW=/^x/.test(tr)?'X':/^(n|nA|m|k|H|dd|pc|pco|tc)=/.test(tr)?'J':'S',e={...e0,fx:e0.fx.map(x=>/^!{0,2}(P,|ct,|dbc)/.test(x)?x.replace(/^(!{0,2}(?:P,[^,]+|ct,[^,]+,[^,]+|dbc)),I(?=,|$)/,'$1,'+itW):x)};const base=tr.replace(/\?.*$/,''),c=(tr.match(/\?.*$/)||[''])[0]||(e.cnd&&!/^[aL]/.test(tr)?e.cnd:'');return e.fx.map(x=>(/^[aL]/.test(tr)?tr:base+c+(e.pay||''))+':'+x)}).flat();fx.push(...k);ab.push({tr:trs.map(t=>t.replace(/[=?~].*$/,'')),fx:k,ok:e0.ok,txt});if(!e0.ok)un.push(txt)};
   for(let i=0;i<lines.length;i++){let l=lines[i],m;
     l=l.replace(/^(?:[A-Z][\w',!’ -]{2,40}) — (?=When|At the|Whenever|\{|Sacrifice|Discard|~|Creatures|Each|As long)/,'');
-    // Auswahl mit Punkten
+    // choice with bullet points
     if(/(?:Choose (?:one|two|up to|any|one or)|Choose one)[^•]*—?$/i.test(l)&&/^•/.test(lines[i+1]||'')){const B=[];while(/^•/.test(lines[i+1]||''))B.push(lines[++i].replace(/^•\s*(?:[A-Z][\w' ]+ — )?/,''));
       const E=B.map(b=>leff(b)),e={fx:E.flatMap((x,j)=>x.ok?x.fx.map(y=>'!'+y):['!'+QT(B[j])]),ok:E.every(x=>x.ok)?1:0};
       const h=l.replace(/,? ?Choose .*$/i,'').replace(/ —$/,'');let tr=spell?['S']:null;if(m=h.match(/^(?:When|Whenever|At) (.+)$/i))tr=ltrig(m[1]);else if(m=h.match(/^([^"]+):$/)){const c=lac(m[1]);tr=c&&[c]}if(tr)add(tr,e,l+' '+B.join(' '));else un.push(l);continue}
-    // Schlüsselwörter
+    // keywords
     if(/^[A-Z][^.]*$/.test(l)&&!/^(When|At|Sacrifice|Discard|Pay|Choose)/.test(l)&&!/: /.test(l)){let ok=1,k2='',f2=[],bad=0;
       for(const w0 of l.split(/[,;] (?=[a-zA-Z])/)){const w=w0.trim().toLowerCase();let q;if(LK[w])k2+=LK[w];else if(/^ward[ —]/.test(w))k2+='W';else if(/^hexproof from/.test(w))k2+='X';else if(LNULL.test(w));
         else if(q=w.match(/^(equip|cycling|basic landcycling|\w+cycling|flashback|unearth|embalm|eternalize|crew|reconfigure|disturb)[ —]*((?:\{[^}]+\})+|\d+)$/)){const c=lcost(q[2].toUpperCase()),a=q[1];if(a==='equip')f2.push(`q${c}|:at`);else if(a==='crew')f2.push('a|:cw,'+q[2]);else if(a==='cycling')f2.push(`y${c}|:D,1,Y`);else if(/cycling$/.test(a))f2.push(`y${c}|:`+(/basic|plains|island|swamp|mountain|forest|land/.test(a)?'R,1,h':'U'));else if(a==='reconfigure')f2.push(`q${c}|:at`);else f2.push(`N:f,${cap1(a).slice(0,2)},${c}|`)}
@@ -230,13 +230,13 @@ function learn(d){
         else if(q=w.match(/^afflict (\d+)$/))f2.push(`k:L,${q[1]},F`);else if(w==='battle cry')f2.push('k:B,1,0,');else if(w==='riot')f2.push('e:P,1,S');else if(/^enchant (creature|permanent)/.test(w))f2.push('N:K,+');else if(/^enchant land/.test(w))f2.push('N:K,l');else if(/^enchant (player|opponent)/.test(w))f2.push('N:K,P');else{ok=0;break}}
       if(ok){kw+=k2;if(f2.length){fx.push(...f2);ab.push({tr:f2.map(x=>x.split(':')[0].replace(/[=?~].*$/,'')),fx:f2,ok:1,txt:l})}if(bad)un.push(l);continue}
       if(l.split(' ').length<6&&!/\.$/.test(l)){un.push(l);continue}}
-    // Kapitel und Loyalität
+    // chapters and loyalty
     if(m=l.match(/^((?:I|II|III|IV|V|VI)(?:, (?:I|II|III|IV|V|VI))*) — (.+)$/)){const e=leff(m[2]);add(m[1].split(', ').map(x=>'C'+({I:1,II:2,III:3,IV:4,V:5,VI:6})[x]),e,l);continue}
     if(m=l.match(/^\[?([+−-]?)(\d+|X)\]?: (.+)$/)){const e=leff(m[3]);add(['L'+(m[1]==='−'||m[1]==='-'?'-':'+')+m[2]],e,l);continue}
-    // Auslöser
+    // triggers
     if(m=l.match(/^(?:When|Whenever|At) (.+?), (.+)$/)){let cut=m[1],rest=m[2],tr=ltrig(cut);if(!tr){const k=l.replace(/^(When|Whenever|At) /,'');for(let p=k.indexOf(', ',cut.length+2);p>0&&p<160&&!tr;p=k.indexOf(', ',p+1)){tr=ltrig(k.slice(0,p));if(tr)rest=k.slice(p+2)}}
       if(tr)add(tr,leff(rest),l);else un.push(l);continue}
-    // Aktivierte Fähigkeiten
+    // activated abilities
     if((m=l.match(/^([^".]+?): (.+)$/))){const c=lac(m[1]);if(c){const ma=m[2].match(/^Add (.+?)\.?$/);if(ma&&/T/.test(c.split('|')[1])&&!/[&xQ]/.test(c)){const s=ma[1],a=[...s.matchAll(/\{(.)\}/g)].map(x=>x[1]),or=/ or |any (one )?color|any combination|commander's color|chosen color/i.test(s);let n=or||!a.length?(/^(two|three)/i.test(s)?ln(s.split(' ')[0]):1):a.length;const cl=/any|commander's|chosen/i.test(s)?'WUBRG':[...new Set(a)].join('');n-=parseCost(c.slice(1).split('|')[0]).cmc;if(cl&&n>0&&!/for each|equal/.test(s)){const b=mana?mana.split(':'):['','0',''];mana=[...new Set(b[0]+cl)].join('')+':'+Math.max(+b[1],n)+':'+(b[2]||(/s/.test(c.split('|')[1])?'s':''));ab.push({tr:['mana'],fx:[],ok:1,txt:l});continue}if(cl&&n<=0){ab.push({tr:['mana'],fx:[],ok:1,txt:l});continue}}
         add([c],leff(m[2]),l)}else un.push(l);continue}
     if(spell){const ac=l.match(/^As an additional cost to cast ~, (.+?)\.$/i);if(ac){const c=lac(ac[1]);if(c&&!/x/.test(c.split('|')[1].split('&')[0])&&c.startsWith('a|')){fx.push('N:ac,'+c.slice(1));ab.push({tr:['N'],fx:['N:ac,'+c.slice(1)],ok:1,txt:l});continue}un.push(l);continue}if(/^(~ costs|If |Cast )/i.test(l)){const st=lstat(l,d);if(st?.fx){fx.push(...st.fx);ab.push({tr:['N'],fx:st.fx,ok:1,txt:l})}else un.push(l);continue}if(/^~ can't be countered/.test(l)){kw+='U';continue}const e=leff(l);add(['S'],e,l);continue}
@@ -245,7 +245,7 @@ function learn(d){
   for(const[a,b]of[['Plains','W'],['Island','U'],['Swamp','B'],['Mountain','R'],['Forest','G']])if(/\bLand\b/.test(d.t)&&d.t.split(' ').includes(a)){const q=mana?mana.split(':'):['','1',''];if(!q[0].includes(b))mana=q[0]+b+':'+q[1]+':'+q[2]}
   if(fx.some(x=>/:!{0,2}qc|^N[^:]*:e,[^,]+,qc|^a[^:]*Q\d/.test(x))){const K=[...new Set([...o.matchAll(/\b([a-z]+) counters?\b/g)].map(x=>x[1]).filter(x=>!/^(a|one|two|three|four|five|six|more|of|x|those|the|these|additional|all|that|many|no|any|another|loyalty|each|poison)$/.test(x)&&!CTG.test(lck(x)||'x')))];if(K[0]&&!fx.some(x=>x.startsWith('N:qn')))fx.push('N:qn,'+K[0])}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
-// Dauerhafte Wirkungen
+// static effects
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
   if(/^~ enters tapped$/.test(s))return{kw:'t'};if(m=s.match(/^~ enters tapped unless you control (?:a|an) (\w+)(?: or (?:a|an) (\w+))?$/))return{fx:['N:t,'+[m[1],m[2]].filter(Boolean).join('/')]};
   if(/^~ enters tapped unless you control two or more other lands$/.test(s))return{fx:['N:t,s2']};if(/^~ enters tapped unless you control two or fewer other lands$/.test(s))return{fx:['N:t,f2']};if(/^As ~ enters, you may pay 2 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$']};
@@ -264,6 +264,6 @@ function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
   if(m=s.match(/^~ costs \{1\} less to cast for each (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}
   if(m=s.match(/^(?:Enchanted|Equipped) creature can't (attack or block|attack|block)(?:, and its activated abilities can't be activated)?$/))return{fx:[`N:A,0,0,,${/attack/.test(m[1])?'a':''}${/block/.test(m[1])?'b':''}`]};
   return null}
-// Karte von Scryfall in eine Datenbankzeile übersetzen
+// translate a card from Scryfall into a database line
 function learnLine(j,f){const t=f.type_line||j.type_line||'',T=t.replace(/—/g,'').replace(/\s+/g,' ').trim(),cost=lcost(f.mana_cost||''),pt=f.loyalty||(f.power!=null?f.power+'/'+f.toughness:''),r=learn({n:f.name,cost,t:T,pt,o:f.oracle_text||''});
   return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,r.fx.join(';'),'',r.un.length||''].join('\t'),un:r.un}}

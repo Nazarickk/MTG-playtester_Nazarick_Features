@@ -1,26 +1,26 @@
-name: Decklisten holen
+name: Fetch decklists
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [decks.config.json, tools/decks_holen.mjs]
+    paths: [decks.config.json, tools/fetch-decks.mjs]
 permissions:
   contents: write
 concurrency: decks
 jobs:
-  holen:
+  fetch:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/decks_holen.mjs
-      - name: Änderungen speichern
+      - run: node tools/fetch-decks.mjs
+      - name: Save changes
         run: |
-          if git diff --quiet -- docs/decks.json; then echo "Nichts zu speichern"; exit 0; fi
+          if git diff --quiet -- docs/decks.json; then echo "Nothing to save"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Decklisten von Archidekt aktualisiert" -- docs/decks.json
+          git commit -m "Update decklists from Archidekt" -- docs/decks.json
           git pull --rebase && git push

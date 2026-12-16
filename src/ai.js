@@ -1,18 +1,18 @@
-// ---------- Kluge Gegner ----------
-// Die KI spielt ihre Möglichkeiten auf einer Kopie des Spiels durch und nimmt die beste. Verdeckte Karten anderer und die Reihenfolge der Bibliotheken nutzt sie nicht.
-// Bei riesigen Feldern rechnet die KI nicht mehr alles durch, sondern spielt nach einfachen Regeln
+// ---------- Smart opponents ----------
+// The AI plays through its options on a copy of the game and takes the best one. It doesn't use other players' hidden cards or the order of libraries.
+// on huge boards the AI no longer works everything out and plays by simple rules instead
 const smart=p=>!G.sim&&p.ai&&(p.sm??G.opts.lvl>0)&&G.players.reduce((a,q)=>a+q.bf.length,0)<260;
 const cl=x=>{if(x===null||typeof x!=='object')return x;if(Array.isArray(x)){const r=new Array(x.length);for(let i=0;i<x.length;i++)r[i]=cl(x[i]);return r}const r={};for(const k in x)r[k]=cl(x[k]);return r};
-let NS=0,DL=0;const uhr=()=>performance.now(),frist=ms=>{DL=uhr()+ms},spaet=()=>uhr()>DL; // höchstens so lange nachdenken
-// Gewichte der Bewertung, in Vergleichspartien eingestellt
+let NS=0,DL=0;const uhr=()=>performance.now(),frist=ms=>{DL=uhr()+ms},spaet=()=>uhr()>DL; // think for at most this long
+// evaluation weights, tuned in comparison games
 let KP={wA:.2,wB:.5,hand:1.6,mana:.1,life:4.5,risk:26,tempo:.45,thr:.12,land:7,rsv:1.5,big:.75};const KV={};const KQ=()=>KV[G.sm]||KP;
-// f auf einer Kopie ausführen; p ist der Spieler, aus dessen Sicht gedacht wird
+// run f on a copy; p is the player whose point of view is used
 function sim(p,f,base){
   const g=G,ad=AD;NS++;AC=ATC=ANC=null;const L=g.log;g.log=[];G=cl(base||g);g.log=L;
   if(!G.sim){G.sim=1;G.mi=0;G.me=p.i;G.sm=p.sm;G.prompts=[];G.kn=null;for(const q of G.players){q.ai=true;q.tr=[];shuffle(q.lib)}for(const it of G.stack)if(!it.fx){const c=card(it.c);it.fx=c.perm?[]:aim(G.players[it.p],c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C'),it)}for(const h of G.players[p.i].hand)h.kn=1}
   try{return f(G.players[p.i])}catch(e){if(globalThis.KIERR)throw e;return null}finally{G=g;AD=ad;AC=ATC=ANC=null}}
 const flush=()=>{for(let n=0;n<40&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
-// ---- Stellungswert
+// ---- position value
 const lifeV=l=>l<=0?0:KQ().life*Math.sqrt(l);
 function sval(i){const c=card(i);let v;
   if(c.aura)return i.at!=null||i.atp!=null?c.cmc*.35:0;
@@ -27,7 +27,7 @@ function strength(q,me){
   if(G.mon===q.i)s+=3;if(q.rea&&q.gy.length){let a=0,c=0;for(const i of q.gy)if(card(i).cr){const v=card(i).cmc;if(v>a){c=a;a=v}else if(v>c)c=v}s+=(a+c*.5)*q.rea}
   for(const k in q.cd){const d=q.cd[k];s-=10*(d/21)**2}return s}
 const evas=(i,d)=>{const B=d.bf;for(const b of B)if(card(b).cr&&!b.tap&&canBlock(b,i))return false;return true};
-// Was könnte q nächste Runde durchbringen?
+// how much damage could q get through next round?
 function threatOf(q,p){let un=0;const R=[];for(const i of q.bf){if(!card(i).cr||has(i,'d')||locked(i,'a'))continue;const w=pow(i)*(has(i,'2')?2:1);if(w<=0)continue;if(evas(i,p))un+=w;else R.push(w)}
   let b=0;for(const i of p.bf)if(card(i).cr&&!i.tap&&!has(i,'j')&&!locked(i,'b'))b++;R.sort((x,y)=>y-x);return un+R.slice(b).reduce((a,x)=>a+x,0)}
 const evalS=p=>{AC=ATC=ANC=null;return pure(()=>evalS0(p))};
@@ -38,10 +38,10 @@ function evalS0(p){
   let worst=0;for(const q of F){const d=threatOf(q,p),pr=lead?.6:.42;if(d>=p.life)worst=Math.max(worst,KQ().risk*pr);else v-=pr*KQ().tempo*(lifeV(p.life)-lifeV(p.life-d))}v-=worst;
   if(G.active===p.i||G.rsv)for(const h of p.hand){const c=card(h);if(c.inst&&!c.kw.includes('Z')&&(K(c,'C','S').length||K(c,'K','S').length)&&canCast(p,h)){v+=KQ().rsv;break}}
   return v}
-// Stellung nach einem vernünftigen Angriff bewerten (zählt Eile, Verstärkung, weggeräumte Blocker mit)
+// evaluate the position after a sensible attack (counts haste, pumps, removed blockers)
 function fight(p){if(G.active!==p.i||G.m2===G.turns||G.atkd2===G.turns)return;aiAttack(p);if(!G.cb)return;runCb()}
 function runCb(skip){flush();if(!G.cb)return;for(const d of new Set(G.cb.atks.map(a=>a.def)))if(d!==skip&&!G.players[d].dead)aiBlock(G.players[d]);if(Object.values(G.cb.bl).some(b=>b.length)){blocked();flush()}if(G.cb)combatDmg();flush()}
-// ---- Züge aufzählen und ausführen
+// ---- list and carry out plays
 const isM=f=>f.op==='M';
 function targetsFor(p,f,it,n){const L=[];if(!'KS'.includes(f.op)||f.a[5]==='Y')return L;const no=[];for(let k=0;k<n;k++){const t=bestTarget(p,f.op==='S'?{a:[f.a[0],'x'],no}:{...f,no},it);if(!t)break;L.push({tg:t.i.id});no.push(t.i.id)}
   if(f.a[0].includes('f')&&f.a[1]?.[0]==='#')for(const q of foes(p))L.push({tf:q.i});return L}
@@ -75,7 +75,7 @@ function kiAct(p){
     if(!l&&(lands(p)<7)){l=p.hand.find(i=>card(i).back?.land);f=1}if(l){playLand(p,l,f);return true}}
   const M=moves(p);if(!M.length)return aiCycle(p);frist(450);
   const pre=G.m2!==G.turns,v0=sim(p,q=>{const a=evalS(q);if(pre){fight(q);return Math.max(a,evalS(q))}return a});
-  // Stufe 1: jeder Zug einzeln, Stufe 2: die besten mit einem Folgezug
+  // step 1: each play on its own, step 2: the best ones with a follow-up
   const run=(m,b,full)=>sim(p,q=>{const a=avail(q);if(!doMove(q,m))return null;flush();if(q.dead)return-400;const sp=Math.max(0,a-avail(q))*KQ().mana;G.mi+=sp;let v=evalS(q);const st=G;if(full===1&&pre){fight(q);v=Math.max(v,evalS(q))}return full===2?{v,g:st}:v},b);
   let R=M.slice(0,40).map(m=>({m,v:run(m,null,0)})).filter(x=>x.v!=null);if(!R.length)return aiCycle(p);
   R.sort((a,b)=>b.v-a.v);
@@ -86,7 +86,7 @@ function kiAct(p){
   for(const x of R)x.s=Math.max(x.v,(x.v2??-999)-.15)+jit();R.sort((a,b)=>b.s-a.s);
   if(R[0].s<=v0+KP.thr)return aiCycle(p);
   return doMove(p,R[0].m)||aiCycle(p)}
-// ---- Angriff
+// ---- attack
 function kiAttack(p){
   kiCrew(p);frist(500);const A=p.bf.filter(i=>canAtk(i)&&(pow(i)>0||card(i).fx.some(f=>f.tr==='k'))).sort((a,b)=>pow(b)-pow(a));if(!A.length)return false;const F=foes(p);
   const key=s=>A.map(a=>s[a.id]??'-').join(),seen=new Map();let n=0;
@@ -96,10 +96,10 @@ function kiAttack(p){
   for(const d of F)C.push(Object.fromEntries(A.filter(a=>legal(a,d.i)).map(a=>[a.id,d.i])));for(const d of F)C.push(Object.fromEntries(A.filter(a=>legal(a,d.i)&&evas(a,d)).map(a=>[a.id,d.i])));
   C=C.map(s=>[ev(s),s]).sort((a,b)=>b[0]-a[0]);let[v,s]=C[0];const X=A.slice(0,9),cap=G.opts.lvl>1?90:55;
   for(let r=0;r<2;r++){let ch=false;for(const a of X){for(const d of[null,...F.map(q=>q.i)]){if(n>cap||spaet())break;if((s[a.id]??null)===d||d!=null&&!legal(a,d))continue;const t={...s};if(d==null)delete t[a.id];else t[a.id]=d;const w=ev(t);if(w>v+.02){v=w;s=t;ch=true}}}if(!ch)break}
-  // gezwungene Angreifer
+  // forced attackers
   for(const a of A)if((locked(a,'g')||G.frc===G.turns)&&s[a.id]==null){const d=F.find(q=>!atts(a).some(x=>x.c===q.i))||F[0];if(d)s[a.id]=d.i}
   const L=Object.entries(s).map(([id,def])=>({id:+id,def}));if(!L.length||v<=v0+.05&&G.frc!==G.turns&&!A.some(a=>locked(a,'g')))return false;declare(p,L);return true}
-// ---- Blocken, auch zu mehreren
+// ---- blocking, also with several creatures
 function kiBlock(d){
   const at=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean),B=d.bf.filter(i=>card(i).cr&&!i.tap).sort((a,b)=>pow(b)-pow(a)).slice(0,9);if(!at.length||!B.length)return;frist(450);
   const can={};for(const b of B)can[b.id]=at.filter(a=>canBlock(b,a)).map(a=>a.id);const seen=new Map();let n=0;
@@ -107,11 +107,11 @@ function kiBlock(d){
     const v=sim(d,q=>{for(const a of at)delete G.cb.bl[a.id];for(const a in bl)G.cb.bl[a]=bl[a];for(const e of new Set(G.cb.atks.map(a=>a.def)))if(e!==d.i&&!G.players[e].dead&&!G.cb.atks.some(a=>a.def===e&&G.cb.bl[a.id]?.length))aiBlock(G.players[e]);if(Object.values(G.cb.bl).some(b=>b.length)){blocked();flush()}if(G.cb)combatDmg();flush();return evalS(q)})??-999;seen.set(k,v);return v};
   const h=sim(d,q=>{aiBlock(q);const r={};for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(B.some(x=>x.id===b))r[b]=+a;return r})||{};let s={},v=ev(s);const vh=ev(h);if(vh>v){v=vh;s=h}
   for(let r=0;r<2;r++){let ch=false;for(const b of B)for(const a of[null,...can[b.id]]){if(n>70||spaet())break;if((s[b.id]??null)===a)continue;const t={...s};if(a==null)delete t[b.id];else t[b.id]=a;const w=ev(t);if(w>v+.02){v=w;s=t;ch=true}}
-    // zwei Blocker zusammen
+    // two blockers together
     if(!r)for(const a of at.slice(0,3)){const fr=B.filter(b=>s[b.id]==null&&can[b.id].includes(a.id)).slice(0,4);for(let x=0;x<fr.length;x++)for(let y=x+1;y<fr.length;y++){if(n>70||spaet())break;const t={...s,[fr[x].id]:a.id,[fr[y].id]:a.id},w=ev(t);if(w>v+.02){v=w;s=t;ch=true}}}
     if(!ch)break}
   for(const b in s)(G.cb.bl[s[b]]??=[]).push(+b)}
-// ---- Antworten auf den Stapel
+// ---- responses to the stack
 function kiCounter(it,q){
   const me=it.p===q.i;if(me)return false;const aimed=(it.fx||[]).some(f=>f.tg!=null&&byId(f.tg)?.c===q.i)||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===q.i,w=imp(it);if(!aimed&&w<(it.trig?99:2.4))return false;
   const M=[];const ct=canCounter(q,it);if(ct)M.push({k:'c',id:ct.h.id,ctr:it.id});
@@ -119,13 +119,13 @@ function kiCounter(it,q){
   const v0=sim(q,p=>{flush();return evalS(p)});if(v0==null)return false;let b=null,thr=G.opts.lvl>1?.5:1.2;
   for(const m of M){const v=sim(q,p=>{if(!doMove(p,m,{ctr:m.ctr}))return null;flush();return evalS(p)});if(v!=null&&v>(b?.v??v0+thr))b={v,m}}
   if(!b||G.opts.lvl<2&&rnd()<.12)return false;return doMove(q,b.m,{ctr:b.m.ctr})}
-// ---- Spontanzauber und Fähigkeiten in fremden Zügen
+// ---- instants and abilities on other players' turns
 function kiInstants(ev,i,q){
   const nx=ev==='end'&&nextP(G.active)===q.i,M=moves(q,1).slice(0,14);if(!M.length)return false;const thr=nx?.1:ev==='end'?2.2:ev==='perm'?2.4:.9;
   const fin=p=>{if(ev==='atk')runCb();else flush();return evalS(p)},v0=sim(q,fin);if(v0==null)return false;let b=null;
   for(const m of M){const v=sim(q,p=>{if(!doMove(p,m))return null;flush();return fin(p)});if(v!=null&&v>(b?.v??v0+thr))b={v,m}}
   if(!b||G.opts.lvl<2&&!nx&&rnd()<.15)return false;return doMove(q,b.m)}
-// ---- Suchen: Karte, die jetzt am meisten bringt
+// ---- searching: the card that helps most right now
 function kiTutor(p,C,z){
   const l=lands(p);if((z==='hand'||z==='t')&&l<4&&!p.hand.some(h=>card(h).land)){const L=C.filter(i=>card(i).land);if(L.length)return bestLand(p,L)}
   const seen=new Set(),U=C.filter(i=>!card(i).land&&!seen.has(i.k)&&seen.add(i.k));if(!U.length)return C[0];const h=i=>{const c=card(i);return spellScore(p,i)-(Math.max(0,c.cmc-l-2))*1.5};U.sort((a,b)=>h(b)-h(a));if(G.sim||z!=='hand'&&z!=='t')return U[0];

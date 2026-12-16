@@ -1,39 +1,39 @@
-# Commander-Testtisch
+# Commander Playtester
 
-Playtester für Magic: The Gathering (Commander) in einer einzigen HTML-Datei. Man spielt das eigene Deck gegen bis zu drei simulierte Gegner mit echten Decklisten.
+A playtester for Magic: The Gathering (Commander) in a single HTML file. Play your own deck against up to three simulated opponents that use real decklists.
 
-Nach dem Einschalten von GitHub Pages (Branch `main`, Ordner `/docs`) läuft das Spiel unter <https://mi3kk1.github.io/MTG-playtester/>. Die Versionsnummer steht auf der Startseite und im Menü; jeder Versionswechsel ist im Verlauf als „Version NN“ zu finden.
+Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs at <https://mi3kk1.github.io/MTG-playtester/>. The version number is shown on the start page and in the menu; every version change appears in the history as "Version NN".
 
-## Aufbau
+## Structure
 
-| Ordner | Inhalt |
+| Folder | Content |
 |---|---|
-| `src/` | Quellcode und Kartendaten |
-| `src/engine.js`, `src/ki.js` | Spielregeln und Gegner |
-| `src/regeln.js` | von Hand geprüfte Kartenregeln |
-| `src/decks.js` | eingebaute Decks |
-| `src/ui.js`, `src/ui.html` | Oberfläche |
-| `docs/` | fertige Webseite und `decks.json` (aktuelle Decklisten) |
-| `tests/` | Regeltests (`sc*.js`), Oberflächentests (`u*.py`), Computerpartien (`nd.js`, `rnd.js`) |
-| `tools/` | Decklisten holen, Kartendaten aufbereiten |
+| `src/` | source code and card data |
+| `src/engine.js`, `src/ai.js` | game rules and opponents |
+| `src/rules.js` | card rules checked by hand |
+| `src/decks.js` | built-in decks |
+| `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
+| `docs/` | finished website and `decks.json` (current decklists) |
+| `tests/` | rule tests (`sc*.js`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
+| `tools/` | fetch decklists, prepare card data |
 
-## Bauen und testen
+## Build and test
 
-In Bash (Linux, macOS oder Git Bash), benötigt Node 22 und Python 3:
+In Bash (Linux, macOS or Git Bash), requires Node 22 and Python 3:
 
 ```bash
-bash bauen.sh        # baut docs/index.html und src/out/Commander-Testtisch_vNN.html
-bash tests/alle.sh   # Regeltests
+bash build.sh       # builds docs/index.html and src/out/Commander-Playtester_vNN.html
+bash tests/run.sh   # rule tests
 ```
 
-Die Versionsnummer steht in `src/VERSION`. Änderungen an den Gegnern gehören in `src/ki.js`; `bauen.sh` setzt sie in `engine.js` ein.
+The version number is in `src/VERSION`. Changes to the opponents belong in `src/ai.js`; `build.sh` inserts them into `engine.js`.
 
-## Decklisten
+## Decklists
 
-Eine GitHub Action holt täglich die Decks aus `decks.config.json` von Archidekt und legt sie in `docs/decks.json` ab. Der Knopf „Decklisten aktualisieren“ auf der Startseite lädt sie von dort. Für ein weiteres Deck genügt eine Zeile in `decks.config.json` mit der Nummer aus der Archidekt-Adresse. Von Hand starten: Reiter „Actions“, „Decklisten holen“, „Run workflow“.
+A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button on the start page loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
 
-## Rechtliches
+## Legal
 
-Die Kartendaten in `src/raw.txt` und die daraus erzeugten Regeln stammen aus dem Projekt [Forge](https://github.com/Card-Forge/forge) (GPL-3.0). Dieses Repository steht deshalb ebenfalls unter der GPL-3.0, siehe `LICENSE`.
+The card data in `src/raw.txt` and the rules generated from it come from the [Forge](https://github.com/Card-Forge/forge) project (GPL-3.0). This repository is therefore also licensed under GPL-3.0, see `LICENSE`.
 
-Inoffizieller Fan-Inhalt, erlaubt nach der Fan Content Policy. Nicht von Wizards of the Coast genehmigt oder unterstützt. Teile der verwendeten Materialien sind Eigentum von Wizards of the Coast. ©Wizards of the Coast LLC.
+Commander Playtester is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

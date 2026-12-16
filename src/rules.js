@@ -1,4 +1,4 @@
-// Von Hand gegen den Originaltext geprüfte Karten: Name → Regeln. Optional {fx,kw,mana,un}. un = Zahl der Teile, die nicht von selbst laufen.
+// Cards checked by hand against the original text: name → rules. Optional {fx,kw,mana,un}. un = number of parts that don't run automatically.
 const T='{Treasure~',C='{Clue~',Z='{Zombie~2/2~B~',AN='{Angel~4/4~W~F',SP='{Spirit~1/1~W~F',BL='{Blood~',DR='{Dragon~5/5~R~F',SEA='Kraken/Leviathan/Octopus/Serpent',S7=SEA.split('/').map(x=>'Creature.'+x).join('/');
 module.exports={
 // ---------- Shilgengar ----------
@@ -342,7 +342,7 @@ module.exports={
 "Mystic Sanctuary":`N:t,#Island3;e?ut~|:h,1,Instant/Sorcery,t`,
 "Cathedral of War":`k=Creature?al:p,1,1,,J`,
 "Beseech the Queen":`S:U,h,1,lt#nLand+1`
-,// ---------- Marken-Deck (Hamza) ----------
+,// ---------- Counters deck (Hamza) ----------
 "Canopy Gargantuan":`N:wd,2;u:P,its,O`,
 "Communal Brewing":`N:qn,ingredient;e:brw;N:xe,Creature,qc,c`,
 "Gyre Sage":{fx:`n=Creature?evo:P,1,S`,mana:'G:c1:'},
@@ -377,7 +377,7 @@ module.exports={
 "Trash the Town":`N:spr,2,1,1;S:!P,2,T;S:!p,0,0,T;S:!hi,2`,
 "Tyrant Guard":`N:e,x;e?x!5:D,1,Y;a|s:B,0,0,XI,Creature.ctr`,
 "Walking Skyscraper":`N:r,nCreature.mod;N?ut:B,0,0,X`,
-// ---------- Bekannte Marken-Karten ----------
+// ---------- Well-known counter cards ----------
 "Doubling Season":`N:cm,,x2,*;N:tdb`,
 "Primal Vigor":`N:cm,Creature,x2;N:tdb,A`,
 "Parallel Lives":`N:tdb`,
@@ -553,7 +553,7 @@ module.exports={
 "Hydaelyn, the Mothercrystal":`bc:P,1,T;bc:p,0,0,I,Z;bc?>tgf!Legendary:D,1,Y`,
 "Wear":`N:kk,W,f;S:K,a,d,1,,Artifact;S?kik:K,e,d,1,,Enchantment`,
 "Welcoming Vampire":`n=Creature.pl3?o1:D,1,Y`,
-// ---------- Piraten ----------
+// ---------- Pirates ----------
 "Admiral Brass, Unsinkable":`e:I,4,Y;bc~|:J,1,Y,Creature.Pirate,fh4`,
 "Admiral Beckett Brass":`N:N,Pirate,1,1,,o;z:S,caep,,pir3.nonLand`,
 "Amphin Mutineer":`e:K,c,x,1,,Creature.nonSalamander;e:O,1,{Salamander Warrior~4/3~U~,Z;g4UU|X:enc`,

@@ -18,7 +18,7 @@ input[type=number]{width:72px}
 .dim{color:var(--dim)}.bad{color:var(--red)}
 small,.s{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* Karten */
+/* Cards */
 .c{--w:92px;position:relative;width:var(--w);height:calc(var(--w)*1.3934);flex:none;padding:0;border:0;border-radius:calc(var(--w)*.06);background:#0a0c0c;color:#1b1712;text-align:left;overflow:hidden;box-shadow:0 1px 4px #0004;font-size:13px;line-height:1.1}
 .c .f{position:absolute;inset:3px;border-radius:calc(var(--w)*.04);display:flex;flex-direction:column;background:var(--k);padding:3px}
 .c .n{font-weight:700;padding:1px 2px 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;hyphens:auto}
@@ -30,7 +30,7 @@ small,.s{font-size:14px}
 .c .q,.c .m{position:absolute;left:3px;bottom:3px;background:var(--gop);color:#fff;border-radius:5px;padding:2px 6px;font-weight:700;font-size:14px}
 .c .m{bottom:auto;top:30%;background:var(--r1)}.cts{position:absolute;left:3px;top:26%;max-width:calc(100% - 6px);display:flex;flex-direction:column;align-items:flex-start;gap:2px;pointer-events:none}.cts span{color:#fff;border-radius:5px;padding:1px 5px;font-weight:700;font-size:12px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cts .ctg{background:#17665c}.cts .ctr{background:#a5300c}.cts .ctb{background:#3d4a7a}@media(max-width:899px){.game .act .alt:has(.b+.b){flex:1.25}.game .act .alt:has(.b+.b) .b{flex:1 1 auto;padding-left:5px;padding-right:5px;font-size:14px}.foe .cts span{font-size:10px;padding:0 3px}}.mp{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px 26px}.mp>span{display:flex;align-items:center;justify-content:space-between;gap:4px}.mp .b{min-width:40px;padding:6px 0;text-align:center}.mz{display:flex;align-items:center;gap:5px}.mz b{min-width:1.2em;text-align:center;font-variant-numeric:tabular-nums}.xpk{position:relative;display:flex;flex:none}.xpk small{position:absolute;left:5px;bottom:5px;padding:1px 7px;background:#3d4a7a;color:#fff;text-align:center;font-size:11px;font-weight:700;border-radius:5px;pointer-events:none}.mk label{display:flex;gap:6px;align-items:center}
 .c.sel{box-shadow:0 0 0 3px var(--go)}.c.atk{box-shadow:0 0 0 3px var(--red)}.c.ok{box-shadow:0 0 0 3px var(--ok)}.c.pay{box-shadow:0 0 0 3px #2f7fd0}.c.pkd{box-shadow:0 0 0 4px #f2a900,0 0 14px 3px #f2a90099}.pkm{position:absolute;inset:0;z-index:3;background:#f2a90036;display:grid;place-items:center;pointer-events:none}.pkm b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f2a900;color:#1b1712;font:700 21px/1 system-ui,sans-serif;box-shadow:0 1px 5px #0008}
-/* läuft nicht ganz von selbst: gelber Rahmen und Schild */
+/* not fully automatic: yellow border and badge */
 .c.mn::before{content:'';position:absolute;inset:0;border:max(3px,calc(var(--w)*.035)) solid #f2a900;border-radius:inherit;z-index:1;pointer-events:none}
 .hd1{position:absolute;z-index:1;left:0;right:0;top:44%;background:#f2a900;color:#231700;font-weight:700;font-size:max(13px,calc(var(--w)*.13));line-height:1.35;text-align:center;white-space:nowrap}
 .ci .c.mn::before,.ci .hd1{display:none}.man{background:var(--wn);color:var(--wi);border-left:6px solid #f2a900;border-radius:8px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;line-height:1.3}.lk.mn2{background:var(--wn);color:var(--wi);border-radius:6px;padding:2px 9px;font-weight:700}
@@ -42,9 +42,9 @@ small,.s{font-size:14px}
 .pip{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#cfcabd;color:#1b1712;font:700 13px/1 "Alegreya Sans",sans-serif;margin-right:1px;padding:0 3px}
 .pW{background:#fbf3cf}.pU{background:#9fd2ee}.pB{background:#4a424f;color:#fff}.pR{background:#f09a78}.pG{background:#9fd08f}
 </style>
-<img id="pv" alt=""><div id="app"><p style="padding:24px">Kartendaten werden geladen …</p></div>
+<img id="pv" alt=""><div id="app"><p style="padding:24px">Loading card data …</p></div>
 <style>
-/* Aufbau */
+/* Setup */
 .setup{max-width:1240px;margin:auto;padding:clamp(20px,4vw,44px) max(16px,4vw)}
 .setup h1{font-size:clamp(34px,6vw,52px)}
 .setup>p{max-width:62ch;margin:10px 0 22px}
@@ -60,7 +60,7 @@ small,.s{font-size:14px}
 .lv{display:flex;height:9px;border-radius:5px;background:#d9b9ab;overflow:hidden}.lv i{background:var(--go)}.lv .h{background:#d9a520}
 .lk{background:none;border:0;padding:0;color:var(--go);text-decoration:underline;font-weight:700;text-align:left}
 .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px}.dlg ul,.dlg ol{margin:6px 0;padding-left:20px;display:grid;gap:8px}.dlg h3{font-size:21px}.dlg p{margin:4px 0;max-width:75ch}.cl{background:var(--pan);border-radius:14px;padding:16px}.cl textarea{margin-top:6px;font:14px/1.4 ui-monospace,Consolas,monospace}
-/* Tisch */
+/* Table */
 #app{height:100%}
 .gd{color:var(--go)}
 .game{height:100dvh;min-height:520px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
@@ -79,11 +79,11 @@ small,.s{font-size:14px}
 .fld{--s:1;--in:126px;padding:4px 4px 10px var(--in);display:flex;flex-direction:column;gap:calc(14px*var(--s));overflow:auto;min-height:0}
 .fld>:first-child{margin-top:auto}
 .r1,.r2,.zn>div{display:flex;flex-wrap:wrap;gap:calc(10px*var(--s)) calc(13px*var(--s));align-items:flex-end}.r1 :is(.slot,.c,.ah){--w:calc(102px*var(--s))}.r2 :is(.slot,.c,.ah){--w:calc(72px*var(--s)*var(--z,1))}
-/* Bereiche nach Kartentyp: Länder unten links, weitere rechts daneben, was nicht passt, rutscht darüber */
+/* areas by card type: lands bottom left, others to the right, whatever doesn’t fit moves above */
 .r2{flex-wrap:wrap-reverse;gap:8px 12px}.zn{background:var(--deep);border-radius:12px;padding:5px 9px 9px}.zn h3{font:700 14px/1.2 "Alegreya Sans","Segoe UI",system-ui,sans-serif;color:var(--dim);margin:0 0 4px 1px}
 .zn h3 i{display:none;font-style:normal}.eng .zn{display:flex;align-items:center;gap:3px;padding:5px 7px 5px 2px}.eng .zn h3{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:400;margin:0}.eng .zn h3 b{display:none}.eng .zn h3 i{display:inline}.eng .r2{gap:6px 8px}.zn h3 b{font-weight:700}
 .zf{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:var(--mat);border-radius:8px;padding:3px 5px 3px 1px;max-width:100%}.zf>small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;line-height:1.2;color:var(--dim)}
-/* Angelegte Karten schauen oben hinter ihrem Träger hervor */
+/* attached cards peek out above the card they are attached to */
 .ah{--st:calc(var(--w)*.24);position:relative;flex:none;padding-top:calc(var(--n)*var(--st))}.as{position:absolute;left:0;top:calc(var(--k)*var(--st))}.ah>.slot{position:relative}.as .slot.tap{width:var(--w)}.as .slot.tap .c{transform:none}
 .slot.rR>.c{box-shadow:0 0 0 4px var(--red)}.slot.rG>.c{box-shadow:0 0 0 4px var(--go)}.slot.rY>.c{box-shadow:0 0 0 4px #d39400}.slot.rN>.c{box-shadow:0 0 0 4px var(--dim)}
 .det{position:relative;background:var(--pan);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}.det.bd{box-shadow:0 0 0 3px var(--red)}

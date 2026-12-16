@@ -1,4 +1,4 @@
-# Bot spielt eine volle Partie über die Oberfläche: t.py <deck> [tempo] [breite] [höhe]
+# Bot plays a full game through the interface: t.py <deck> [tempo] [width] [height]
 import sys
 from playwright.sync_api import sync_playwright,Locator
 _c=Locator.click
@@ -6,13 +6,13 @@ def _k(s,**k):
   k['timeout']=min(k.get('timeout',4000),4000)
   try:return _c(s,**k)
   except Exception as X:
-    g=s.page;g.screenshot(path='haenger.png');print('HAENGER',str(s)[:160],'|',g.locator('.dlg').first.inner_text()[:160] if g.locator('.dlg').count() else 'ohne Dialog',g.locator('.mb').first.inner_text() if g.locator('.mb').count() else '',str(X)[-400:]);raise
+    g=s.page;g.screenshot(path='stuck.png');print('STUCK',str(s)[:160],'|',g.locator('.dlg').first.inner_text()[:160] if g.locator('.dlg').count() else 'no dialog',g.locator('.mb').first.inner_text() if g.locator('.mb').count() else '',str(X)[-400:]);raise
 Locator.click=_k
 dk=sys.argv[1];tempo=sys.argv[2] if len(sys.argv)>2 else 'k';W=int(sys.argv[3]) if len(sys.argv)>3 else 1440;Hh=int(sys.argv[4]) if len(sys.argv)>4 else 900
 with sync_playwright() as p:
   b=p.chromium.launch();import atexit;pg=b.new_page(viewport={'width':W,'height':Hh})
   er=[];pg.on('pageerror',lambda e:er.append(str(e.stack)[:500]));pg.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' and 'ERR_' not in m.text else None)
-  pg.goto('file://'+__import__('os').path.abspath('out/Commander-Testtisch.html'));pg.wait_for_selector('.seat',timeout=20000)
+  pg.goto('file://'+__import__('os').path.abspath('out/Commander-Playtester.html'));pg.wait_for_selector('.seat',timeout=20000)
   pg.select_option('#seat0',dk);pg.select_option('#tempo',tempo);pg.select_option('#lvl',__import__('os').environ.get('LVL','1'));pg.evaluate("window.LT=[];new PerformanceObserver(l=>{for(const e of l.getEntries())LT.push(Math.round(e.duration))}).observe({type:'longtask',buffered:false})");pg.click('[data-a=start]');pg.wait_for_selector('[data-a=keep]');pg.click('[data-a=keep]')
   ev={};shot={};tried=set();rd='';atk=''
   n=lambda s:pg.locator(s).count()
@@ -34,12 +34,12 @@ with sync_playwright() as p:
         b=pg.locator('.dlg [data-a=pkok], .dlg [data-a=costok]').first
         if j and b.is_enabled() and step%3:break
         try:c.first.click(position={'x':9,'y':6},timeout=4000)
-        except Exception as X:pg.screenshot(path='haenger.png');print('KLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
+        except Exception as X:pg.screenshot(path='stuck.png');print('CLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
         if not n('.dlg [data-a=pkok], .dlg [data-a=costok]'):break
       b=pg.locator('.dlg [data-a=pkok], .dlg [data-a=costok]')
       if b.count():
         if b.first.is_enabled():b.first.click()
-        elif not n('.dlg [data-a=cancel]'):pg.screenshot(path='haenger.png');print('HAENGER',pg.locator('.dlg').inner_text()[:300],[(e.get_attribute('data-a'),e.is_enabled()) for e in pg.locator('.dlg button.b').all()]);break
+        elif not n('.dlg [data-a=cancel]'):pg.screenshot(path='stuck.png');print('STUCK',pg.locator('.dlg').inner_text()[:300],[(e.get_attribute('data-a'),e.is_enabled()) for e in pg.locator('.dlg button.b').all()]);break
         else:click('.dlg [data-a=cancel]')
       continue
     if n('.dlg'):
@@ -70,7 +70,7 @@ with sync_playwright() as p:
         c=pg.locator('.fld .c.ok:not(.atk):not(.pkd), .hand .c.ok:not(.atk):not(.pkd)')
         if not c.count():break
         try:c.first.click(position={'x':9,'y':6},timeout=4000)
-        except Exception as X:pg.screenshot(path='haenger.png');print('KLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
+        except Exception as X:pg.screenshot(path='stuck.png');print('CLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
       if pg.locator('.mb').get_attribute('data-a')=='costok':click('.mb' if pg.locator('.mb').is_enabled() else '[data-a=cancel]')
       continue
     if main=='picked':
@@ -103,7 +103,7 @@ with sync_playwright() as p:
         c=pg.locator('.foe .c.ok:not(.atk):not(.pkd):visible, .fld .c.ok:not(.atk):not(.pkd):visible')
         if not c.count() or pg.locator('.mb').get_attribute('data-a')!='pkok':break
         try:c.first.click(position={'x':9,'y':6},timeout=4000)
-        except Exception as X:pg.screenshot(path='haenger.png');print('KLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
+        except Exception as X:pg.screenshot(path='stuck.png');print('CLICK',pg.locator('.dlg').inner_text()[:200],str(X)[-700:]);raise SystemExit
       if pg.locator('.mb').get_attribute('data-a')=='pkok':click('.mb')
       continue
     if main=='atkgo':
@@ -133,4 +133,4 @@ with sync_playwright() as p:
       if atk!=rd and pg.locator('[data-a=atk]').is_enabled():click('[data-a=atk]');atk=rd if not n('[data-a=atkall]') and 0 else atk;continue
       click('.mb');continue
     click('.mb')
-  print(dk,step,pg.locator('header h1').inner_text(),ttl,ev);print('FEHLER',er[:6]);L=sorted(pg.evaluate('LT'));print('Denkpausen ms: Median',L[len(L)//2] if L else 0,'90%',L[int(len(L)*.9)] if L else 0,'max',L[-1] if L else 0);pg.screenshot(path=f's_{dk}_over.png')
+  print(dk,step,pg.locator('header h1').inner_text(),ttl,ev);print('ERRORS',er[:6]);L=sorted(pg.evaluate('LT'));print('thinking time ms: median',L[len(L)//2] if L else 0,'90%',L[int(len(L)*.9)] if L else 0,'max',L[-1] if L else 0);pg.screenshot(path=f's_{dk}_over.png')

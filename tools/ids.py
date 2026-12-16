@@ -1,4 +1,4 @@
-# Kartennummern je Karte (Reihenfolge wie in cards.txt) → ids.bin. Quelle: github.com/JustJakeOne/mtg-card-index
+# Card ids per card (same order as in cards.txt) → ids.bin. Source: github.com/JustJakeOne/mtg-card-index
 import gzip,csv,re,unicodedata,uuid,collections
 csv.field_size_limit(10**7)
 def norm(s):
@@ -16,4 +16,4 @@ for l in open('cards.txt',encoding='utf8').read().split('\n===\n')[0].split('\n'
   if l[0]=='>':continue
   n=l.split('\t')[0];b=best.get(norm(n));out+=uuid.UUID(b[1]).bytes if b else bytes(16)
   if not b:miss.append(n)
-open('ids.bin','wb').write(out);print(len(out)//16,'Karten, ohne Nummer',len(miss),miss[:25])
+open('ids.bin','wb').write(out);print(len(out)//16,'cards, without id',len(miss),miss[:25])

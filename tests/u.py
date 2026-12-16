@@ -1,4 +1,4 @@
-# Einzelne Karten über die Oberfläche durchspielen: Aufbau, Aktion, Auswahl in Reihenfolge, Prüfung
+# Play single cards through the interface: setup, action, choices in order, check
 import sys,json,re
 from playwright.sync_api import sync_playwright
 TS=json.load(open(sys.argv[1]));only=sys.argv[2] if len(sys.argv)>2 else ''
@@ -25,7 +25,7 @@ with sync_playwright() as p:
           n=q[0][4:];c=pg.locator('button.b:not([disabled]):visible',has_text=re.compile(re.escape(n)));c=pg.locator('.mb:not([disabled])',has_text=re.compile('^'+re.escape(n))) if pg.locator('.mb:not([disabled])',has_text=re.compile('^'+re.escape(n))).count() else c
           if c.count():c.first.click(timeout=2000);q.pop(0);tr.append('['+n+']');continue
         elif q and q[0].startswith('off:'):
-          n=q[0][4:];tr.append('off '+n+str(pg.locator('button[disabled]',has_text=re.compile(re.escape(n))).count()));assert pg.locator('button[disabled]',has_text=re.compile(re.escape(n))).count(),'Knopf nicht gesperrt: '+n;q.pop(0);continue
+          n=q[0][4:];tr.append('off '+n+str(pg.locator('button[disabled]',has_text=re.compile(re.escape(n))).count()));assert pg.locator('button[disabled]',has_text=re.compile(re.escape(n))).count(),'button not disabled: '+n;q.pop(0);continue
         elif q:
           n=q[0];c=pg.locator(f'.dlg .c.ok:not(.atk):not(.pkd)[title="{n}"]') if pg.locator('.dlg').count() else pg.locator(f'.foe .c.ok[title="{n}"], .fld .c.ok:not(.atk):not(.pkd)[title="{n}"], .hand .c.ok:not(.atk):not(.pkd)[title="{n}"]')
           if pg.locator('.dlg .g .c').count() and not c.count() and not pg.locator('.dlg [data-a=pkok]').count():c=pg.locator(f'.dlg .g .c[title="{n}"]')
@@ -38,14 +38,14 @@ with sync_playwright() as p:
         a=m.first.get_attribute('data-a')
         if a in('end','again'):
           break
-        if not m.first.is_enabled():tr.append('GESPERRT '+m.first.inner_text());break
+        if not m.first.is_enabled():tr.append('DISABLED '+m.first.inner_text());break
         tr.append('<'+m.first.inner_text()+'>');m.first.click(timeout=2000)
-      r=pg.evaluate("s=>{try{return (new Function('P','Q','G','TT','return ('+s+')'))(TT.G.players[0],TT.G.players[1],TT.G,TT)}catch(e){return 'Fehler '+e.message}}",t['c'])
+      r=pg.evaluate("s=>{try{return (new Function('P','Q','G','TT','return ('+s+')'))(TT.G.players[0],TT.G.players[1],TT.G,TT)}catch(e){return 'Error '+e.message}}",t['c'])
       good=r is True and not er and not q
     except Exception as e:r=str(e)[:200];good=False
     if good:ok+=1
     else:
-      bad+=1;pg.screenshot(path='u_fehler.png')
-      info=pg.evaluate("()=>({tr:TT.G.players[0].tr.map(t=>t.n+':'+t.f.op+':'+t.f.a),leben:TT.G.players.map(p=>p.life),log:TT.G.log.slice(-8).map(l=>l.s),bf:TT.E('G.players.map(p=>p.bf.map(i=>card(i).n+(i.tap?\"(t)\":\"\")).join(\",\"))'),hand:TT.E('ME().hand.map(i=>card(i).n)'),gy:TT.E('ME().gy.map(i=>card(i).n).slice(-12)')})")
-      print('FEHLT',t['n'],'→',r,'| offen',q,'|',er[:2],'\n   ',' '.join(tr)[:500],'\n   ',json.dumps(info,ensure_ascii=False)[:900])
-  print('ok',ok,'fehlt',bad)
+      bad+=1;pg.screenshot(path='u_fail.png')
+      info=pg.evaluate("()=>({tr:TT.G.players[0].tr.map(t=>t.n+':'+t.f.op+':'+t.f.a),life:TT.G.players.map(p=>p.life),log:TT.G.log.slice(-8).map(l=>l.s),bf:TT.E('G.players.map(p=>p.bf.map(i=>card(i).n+(i.tap?\"(t)\":\"\")).join(\",\"))'),hand:TT.E('ME().hand.map(i=>card(i).n)'),gy:TT.E('ME().gy.map(i=>card(i).n).slice(-12)')})")
+      print('FAIL',t['n'],'→',r,'| open',q,'|',er[:2],'\n   ',' '.join(tr)[:500],'\n   ',json.dumps(info,ensure_ascii=False)[:900])
+  print('ok',ok,'failed',bad)
