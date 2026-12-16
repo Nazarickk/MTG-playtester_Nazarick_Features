@@ -1,0 +1,14 @@
+{
+  "decks": [
+    { "id": 8240652,  "name": "Shilgengar",   "owner": "mi3kk" },
+    { "id": 9902067,  "name": "Zul Ashur",    "owner": "mi3kk" },
+    { "id": 14205156, "name": "Mishra",       "owner": "eicler" },
+    { "id": 14230004, "name": "Atla Palani",  "owner": "eicler" },
+    { "id": 9667054,  "name": "Shorikai",     "owner": "eicler" },
+    { "id": 14852163, "name": "World Shaper", "owner": "eicler" },
+    { "id": 14338905, "name": "Iroas",        "owner": "eicler" },
+    { "id": 9984227,  "name": "Tivit",        "owner": "eicler" },
+    { "id": 22842783, "name": "Tannuk",       "owner": "Redrik" },
+    { "id": 28775955, "name": "Hamza",        "owner": "Redrik" }
+  ]
+}

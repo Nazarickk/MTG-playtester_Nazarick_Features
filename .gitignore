@@ -1,0 +1,6 @@
+src/out/
+src/cards.txt
+node_modules/
+__pycache__/
+*.png
+.DS_Store

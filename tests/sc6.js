@@ -1,0 +1,26 @@
+const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+let bad=0;const A=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FEHLT',n,x)};let id=9e5,g,P,Q;
+const neu=()=>{E.newGame([{name:'Du',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}],{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];g.players.forEach(p=>{p.bf=[];p.hand=[];p.gy=[]});E.advance();g.players.forEach(p=>{p.hand=[]});P=g.players[0];Q=g.players[1]};
+const put=(k,z='bf',o=0,x={})=>{const i={id:id++,k,o,c:o,...x};if(!E.find(k))throw k;g.players[o][z].push(i);return i},L=(k,n,o=0)=>{for(let j=0;j<n;j++)put(k,'bf',o)};
+const run=(flt=()=>true,x={})=>{for(let n=0;n<60&&P.tr.length;n++){const t=P.tr.find(flt);if(!t)break;P.tr=P.tr.filter(y=>y!==t);for(let k=t.k||1;k--;)E.apply({...t.f,pay:null,...x},P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}E.advance()};
+const ab=(i,m,S)=>{const F=E.abils(i).filter(m),a=E.abil(P,i,F[0]);if(!a)return false;const s={...i},u=E.payAbil(P,i,a,S);E.queue(P,s,F.map(f=>({...f,pay:null})),{sac:u});return true};
+const cast=(k,o={})=>{const i=put(k,'hand'),pay=E.canCast(P,i,null,o);if(!pay)return null;E.cast(P,i,{pay,x:pay.x,kick:o.kick});E.advance();return i};
+const b=i=>E.byId(i.id);
+
+const CO='Cabal Coffers',UR='Urborg, Tomb of Yawgmoth',tapped=()=>P.bf.filter(i=>i.tap).length;
+neu();const c=put(CO);L('Swamp',4);A('Coffers + 4 Swamps: 2 zahlen, 4 B = 6 Mana',E.avail(P)===6,E.avail(P));E.tapMana(P,c);A('von Hand: 2 Swamps mitgetappt, 4 B im Vorrat',tapped()===3&&P.pool.B===4,tapped()+JSON.stringify(P.pool));
+neu();const c2=put(CO);L('Swamp',2);A('nur 2 Swamps: kein Gewinn',E.avail(P)===2,E.avail(P));neu();put(CO);A('allein: kein Mana',E.avail(P)===0);
+neu();const c3=put(CO);put(UR);L('Forest',3);A('Urborg: 5 Länder → 5 B, netto 7',E.avail(P)===7,E.avail(P));E.tapMana(P,c3);A('… von Hand 5 B',P.pool.B===5&&tapped()===3,JSON.stringify(P.pool));
+neu();const c4=put(CO);put(UR);L('Forest',3);E.tapMana(P,c4,{pl:1});A('… oder nur als Swamp für 1 B',P.pool.B===1&&tapped()===1);
+neu();const c5=put(CO);put(UR);L('Forest',3);P.bf.forEach(i=>{if(i!==c5)i.tap=1});A('alles andere getappt: nur 1 B möglich',E.avail(P)===1,E.avail(P));E.tapMana(P,c5);A('… und genau das kommt',P.pool.B===1);
+neu();const c6=put(CO);L('Swamp',4);P.bf.forEach(i=>{if(i!==c6)i.tap=1});A('ohne Urborg: gar nicht tappbar',E.avail(P)===0);E.tapMana(P,c6);A('… bleibt ungetappt',!c6.tap);P.pool={C:2};A('… mit 2 Mana im Vorrat schon',E.avail(P)===4,E.avail(P));
+neu();put(CO);L('Swamp',3);put('Island');L('Forest',1);const pl=E.planPay(P,E.parseCost('3UB'));A('automatisch: 3UB mit Insel für U',!!pl&&pl.tap.length<=6,pl&&pl.tap.length);
+neu();put(CO);put(UR);L('Forest',4);const mt=put('Damnation','hand');A('Damnation 2BB über Coffers/Urborg',!!E.canCast(P,mt));const gb=E.planPay(P,E.parseCost('6BB'));A('8 Mana aus 6 Ländern',!!gb,JSON.stringify(gb?.pool));A('9 geht, 10 nicht',!!E.planPay(P,E.parseCost('7BB'))&&!E.planPay(P,E.parseCost('8BB')),E.avail(P));
+neu();const mc=put('Magus of the Coffers');put(UR);L('Forest',4);A('Magus zählt Urborg-Swamps',E.avail(P)===4-2+5+1-0||E.avail(P)===8,E.avail(P));
+neu();put(CO);put(UR);put('Crypt Ghast');L('Swamp',2);A('Crypt Ghast verdoppelt mit',E.avail(P)>=8,E.avail(P));
+neu();const st=put('Cabal Stronghold');L('Swamp',5);A('Stronghold: 5 - 3 + 5',E.avail(P)===7,E.avail(P));neu();const s2=put('Cabal Stronghold');L('Swamp',1);A('… sonst farblos 1',E.avail(P)===2&&E.sources(P).find(x=>x.i.id===s2.id).c==='C');
+neu();put(UR,'bf',1);const so=put('Snuff Out','hand');put('Forest');A('Snuff Out mit gegnerischer Urborg erlaubt',E.cond('ctl!Swamp!1',P,so));
+neu();const kor=put('Korlash, Heir to Blackblade');put(UR);L('Forest',3);A('Korlash zählt Urborg-Swamps',E.pow(kor)===4,E.pow(kor));
+neu();L('Island',5,1);const fw=put('Force of Will','hand',1);put('Counterspell','hand',1);Q.bf.forEach(i=>i.tap=1);A('Gegner: Force of Will ohne Mana',!!E.canCast(Q,fw)?.ex?.hx);
+neu();L('Island',3);const mu=put('Mulldrifter','hand');const ep=E.planPay(P,E.parseCost('2U'));E.cast(P,mu,{pay:{pl:ep,ev:1},x:0});E.advance();A('Evoke: zwei Auslöser',P.tr.some(t=>t.f.op==='ss')&&P.tr.some(t=>t.f.op==='D'));run();A('… 2 Karten, geopfert',P.hand.length===2&&!b(mu));
+console.log(bad?bad+' FEHLER':'alles ok');

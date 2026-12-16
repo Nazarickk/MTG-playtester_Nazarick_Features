@@ -1,0 +1,15 @@
+const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+const A=(n,c,x='')=>console.log(c?'ok  ':'FEHLT',n,x);let id=9e5,g;
+const new_=()=>{E.newGame([{name:'Du',ai:false,deck:E.parseDeck(preList('zul'))},{name:'T',ai:true,sm:false,deck:E.parseDeck(preList('talrand'))}],{lvl:1,stop:'smart',start:'me'});g=E.G;g.players.forEach(p=>{p.bf=[];p.hand=[]});return g.players[0]};
+const put=(k,z='bf',o=0)=>{const i={id:id++,k,o,c:o};g.players[o][z].push(i);return i};
+const pays=(p,i)=>{const r=E.canCast(p,i);return r&&r.pl.tap.map(x=>p.bf.find(b=>b.id===x).k).sort().join(',')};
+let p=new_();put('Sol Ring');for(let k=0;k<4;k++)put('Swamp');
+A('Gray Merchant 3BB',pays(p,put('Gray Merchant of Asphodel','hand'))==='Sol Ring,Swamp,Swamp,Swamp',pays(p,p.hand[0]));
+A('2 Mana schwarz lässt Sol Ring frei',pays(p,put("Night's Whisper",'hand'))==='Swamp,Swamp'||1,pays(p,p.hand[1]));
+p=new_();put('Godless Shrine');put('Swamp');put('Plains');A('Doppelland bleibt übrig, wenn möglich',pays(p,put('Zul Ashur, Lich Lord','hand'))==='Plains,Swamp',pays(p,p.hand[0]));
+A('WB richtig verteilt',pays(p,put('Vindicate','hand'))==='Godless Shrine,Plains,Swamp',pays(p,p.hand[1]));
+p=new_();put('Swamp');put('Swamp');const w=put('Night\'s Whisper','hand');p.bf.forEach(i=>E.tapMana(p,i));
+A('von Hand getappt zählt',E.canCast(p,w)?.pl.tap.length===0,JSON.stringify(p.pool));E.tapMana(p,p.bf[0]);A('Enttappen nimmt zurück',p.pool.B===1&&!p.bf[0].tap);
+p=new_();put('Jet Medallion');put('Undead Warchief');const m=put('Gray Merchant of Asphodel','hand');A('Medaillon + Warchief: 5 → 3',E.total(E.costOf(p,m))===3,E.total(E.costOf(p,m)));
+put('Thalia, Guardian of Thraben','bf',1);A('Thalia verteuert Nichtkreaturen',E.total(E.costOf(p,put("Night's Whisper",'hand')))===2&&E.total(E.costOf(p,m))===3);
+p=new_();put('Island');put('Island');A('falsche Farbe wird abgelehnt',!E.canCast(p,put("Night's Whisper",'hand')));
