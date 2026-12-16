@@ -2,7 +2,7 @@
 
 A playtester for Magic: The Gathering (Commander) in a single HTML file. Play your own deck against up to three simulated opponents that use real decklists.
 
-Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs at <https://mi3kk1.github.io/MTG-playtester/>. The version number is shown on the start page and in the menu; every version change appears in the history as "Version NN".
+Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a website. The version number is shown on the start page and in the menu; every version change appears in the history as "Version NN".
 
 ## Structure
 
@@ -33,7 +33,7 @@ The version number is in `src/VERSION`. Changes to the opponents belong in `src/
 
 ## Decklists
 
-A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button on the start page loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
+A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button on the start page loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. `group` is the player number used to sort the deck menu. Please don't put personal names into this repository: names can be entered on the start page and stay in the browser. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
 
 ## Legal
 

@@ -169,8 +169,8 @@ async function arkLaden(){
   for(const a of[...(/^http/.test(location.protocol)?['decks.json']:[]),...ARKU]){try{const r=await fetch(a+'?t='+Date.now(),{cache:'no-store'});if(r.ok){J=await r.json();if(Array.isArray(J?.decks))break;J=null}}catch{}}
   if(!J){U.ark='The decklists can’t be reached right now. The previous ones stay in use.';return render()}
   const d={},M=[],alt=Object.fromEntries(Object.keys(ARK).map(k=>[ARK[k],[k,deckText(k)]]));for(const k of arkNeu())alt[arkId(k)]=[k,deckText(k)];
-  for(const x of J.decks){const id=+x.id,t=String(x.t||'');if(!id||parseDeck(t).n<40)continue;d[id]={n:String(x.name||'Deck').slice(0,40),o:String(x.owner||'').slice(0,20),u:String(x.updated||'').slice(0,10),t};const v=alt[id];
-    if(!v){M.push(`New: ${d[id].n}${d[id].o?' ('+d[id].o+')':''}`);continue}
+  for(const x of J.decks){const id=+x.id,t=String(x.t||'');if(!id||parseDeck(t).n<40)continue;d[id]={n:String(x.name||'Deck').slice(0,40),g:+x.group||0,u:String(x.updated||'').slice(0,10),t};const v=alt[id];
+    if(!v){M.push(`New: ${d[id].n} (${gname(d[id].g)})`);continue}
     const A=zaehl(v[1]),B=zaehl(t);let p=0,m=0;for(const n of new Set([...Object.keys(A),...Object.keys(B)])){const z=(B[n]||0)-(A[n]||0);if(z>0)p+=z;else m-=z}if(p||m)M.push(`${dname(v[0]).split(',')[0]}: ${p} card${p===1?'':'s'} in, ${m} out`)}
   S.ark={stand:String(J.stand||'').slice(0,16),d};save();
   if(S.ark.stand<ARKST)U.ark='The stored lists are older than the built-in ones and are not used.';else U.ark=M.length?M.join('\n'):'Everything is up to date, nothing has changed.';render()}
@@ -179,11 +179,14 @@ const deckText=k=>S.lists[k]?.t??arkD(arkId(k))?.t??(PRE[k]?preList(k):'');
 function getDeck(k){const t=deckText(k),c=S.lists[k]?.c,h=t+'|'+c;if(DK[k]?.h===h)return DK[k].d;const d=parseDeck(t);if(c&&d.can.includes(c)&&d.cmd[0]!==c)setCmd(d,c);for(const u of d.unknown)u.s=suggest(u.n);DK[k]={h,d};return d}
 const dname=k=>S.lists[k]?.n||PRE[k]?.name||arkD(arkId(k))?.n||'Deck';
 function mix(d){const r={Counter:0,Removal:0,Boardwipes:0,'Edicts':0,'Graveyard hate':0};for(const [n,q] of[...d.cards,...d.cmd.map(n=>[n,1])]){const c=find(n),h=o=>c.fx.some(f=>f.op===o);if(h('C'))r.Counter+=q;if(h('W')||h('X'))r.Boardwipes+=q;else if(h('K')||h('S'))r.Removal+=q;if(h('E'))r['Edicts']+=q;if(h('G')||h('Y'))r['Graveyard hate']+=q}return r}
-// Deck menu: one group per Archidekt user name (A to Z), then your own lists, then the sample decks
+// Deck menu: one group per player (A to Z), then your own lists, then the sample decks.
+// The files only contain player numbers; names entered on the start page stay in this browser.
+const gname=g=>(S.grp?.[g]||'').trim()||(g?'Player '+g:'Other players');
 const abc=(a,b)=>a.localeCompare(b,'en',{sensitivity:'base'});
-function deckGroups(){const M={};for(const k of[...Object.keys(PRE).filter(k=>PRE[k].by),...arkNeu()])(M[PRE[k]?.by||arkD(arkId(k)).o||'Archidekt']??=[]).push(k);
-  const R=Object.keys(M).sort(abc).map(u=>[u,M[u]]);R.push(['Your lists',Object.keys(S.lists)],['Sample decks',Object.keys(PRE).filter(k=>!PRE[k].by)]);
+function deckGroups(){const M={};for(const k of[...Object.keys(PRE).filter(k=>PRE[k].by),...arkNeu()])(M[PRE[k]?.by||arkD(arkId(k)).g||0]??=[]).push(k);
+  const R=Object.keys(M).map(g=>[gname(+g),M[g]]).sort((a,b)=>abc(a[0],b[0]));R.push(['Your lists',Object.keys(S.lists)],['Sample decks',Object.keys(PRE).filter(k=>!PRE[k].by)]);
   return R.filter(([,L])=>L.length).map(([g,L])=>[g,L.sort((a,b)=>abc(dname(a),dname(b)))])}
+const grpBox=()=>`<details class="grpb"${U.gop?' open':''}><summary>Names in the deck menu</summary><p class="dim s">Only saved in this browser.</p><div class="row">${[1,2,3,4].map(g=>`<label class="nm">Player ${g}<input id="grp${g}" data-c="grp" data-g="${g}" maxlength="18" autocomplete="off" value="${esc(S.grp?.[g]||'')}"></label>`).join('')}</div></details>`;
 function seat(j){
   const k=S.seats[j],me=!j,d=k?getDeck(k):null,own=k&&S.lists[k],cmd=d?.cmd[0],rec=me&&LS.get('rec',{})[k];
   const opt=(v,t)=>`<option value="${esc(v)}"${v===k?' selected':''}>${esc(t)}</option>`;
@@ -220,7 +223,7 @@ function setup(){
   learnNew(S.seats.filter(Boolean).flatMap(k=>getDeck(k).unknown.map(u=>u.n)));want(S.seats.filter(Boolean).map(k=>getDeck(k).cmd[0]).filter(Boolean));
   const ok=S.seats[0]&&getDeck(S.seats[0]).n>=40&&S.seats.slice(1).some(k=>k&&getDeck(k).n>=40);
   app.innerHTML=`<div class="setup"><h1>Commander Playtester</h1><p>Test your deck against opponents that play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.</p>
-  ${arkBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
+  ${arkBox()}${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
   <div class="opts">${sel('lvl','Opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']])}${sel('stop','Stop',[['smart','When it affects me'],['all','On every spell']])}${sel('start','Who starts',[['rnd','Random'],['me','Me']])}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('tempo','Advance effects',TEMPO)}${sel('theme','Appearance',THEMES)}</div>
   <div class="row"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${LS.get('game3')?'<button class="b" data-a="resume">Continue last game</button>':''}</div>
   <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it. Large view: hover with the mouse, or press and hold on a phone. Decklists come from Moxfield, Archidekt or EDHREC via the text export. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}`;
@@ -791,6 +794,7 @@ app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,j=t.dataset.j;i
   else if(c==='impf'){const f=t.files[0];if(f)f.text().then(x=>{U.imp.t=x;if(!U.imp.n)U.imp.n=f.name.replace(/\.[^.]+$/,'');$('#impt').value=x;$('#impn').value=U.imp.n;impUpd()});return}
   else if(c==='impc'){U.imp.c=t.value;return impUpd()}
   else if(c==='xv'){U.x=Math.max(0,+t.value||0);return render()}
+  else if(c==='grp'){S.grp={...(S.grp||{}),[t.dataset.g]:t.value.replace(/[<>&"]/g,'').trim()};U.gop=1;save();render();return}
   else if(c==='name'){S.names=[...(S.names||['','','',''])];S.names[j]=t.value.replace(/[<>&"]/g,'').trim();LS.set('setup',S);return}
   else if(c==='seat')S.seats[j]=t.value;
   else return;

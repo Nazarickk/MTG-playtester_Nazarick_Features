@@ -32,13 +32,13 @@ let failed = 0;
 for (const w of WANTED) {
   try {
     const r = await fetch(`https://archidekt.com/api/decks/${w.id}/`, {
-      headers: { accept: 'application/json', 'user-agent': 'MTG-playtester (github.com/mi3kk1/MTG-playtester)' },
+      headers: { accept: 'application/json', 'user-agent': 'MTG-playtester' },
       signal: AbortSignal.timeout(30000),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json(), l = decklist(j);
     if (l.count < 40 || !l.cmd) throw new Error(`incomplete: ${l.count} cards, ${l.cmd} Commander`);
-    next.push({ id: w.id, name: w.name, owner: w.owner, updated: String(j.updatedAt || '').slice(0, 10), t: l.t });
+    next.push({ id: w.id, name: w.name, group: w.group, updated: String(j.updatedAt || '').slice(0, 10), t: l.t });
     console.log(`${l.count === 100 ? 'ok     ' : 'CHECK  '} ${w.name}: ${l.count} cards`);
   } catch (e) {
     failed++;
