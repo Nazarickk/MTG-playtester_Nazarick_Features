@@ -17,7 +17,8 @@ export function liste(j) {
     if (!name || !n || e.deletedAt) continue;
     const c = kat.get(k);
     // Wie auf der Archidekt-Seite: Es zählt die erste Kategorie einer Karte.
-    if (c ? c.includedInDeck === false : /^(maybeboard|sideboard)$/i.test(k || '')) continue;
+    // Sideboard und Maybeboard zählen nie mit, auch wenn Archidekt das Sideboard als enthalten meldet.
+    if (c?.includedInDeck === false || /^(maybeboard|sideboard)$/i.test(k || '')) continue;
     if (c?.isPremier || k === 'Commander') cmd.push(`${n} ${name}`);
     else rest.set(name, (rest.get(name) || 0) + n);
   }
@@ -38,7 +39,7 @@ for (const w of WUNSCH) {
     const j = await r.json(), l = liste(j);
     if (l.anzahl < 40 || !l.cmd) throw new Error(`unvollständig: ${l.anzahl} Karten, ${l.cmd} Commander`);
     neu.push({ id: w.id, name: w.name, owner: w.owner, updated: String(j.updatedAt || '').slice(0, 10), t: l.t });
-    console.log(`ok      ${w.name}: ${l.anzahl} Karten`);
+    console.log(`${l.anzahl === 100 ? 'ok     ' : 'PRÜFEN '} ${w.name}: ${l.anzahl} Karten`);
   } catch (e) {
     fehler++;
     if (vorher.has(w.id)) neu.push(vorher.get(w.id));

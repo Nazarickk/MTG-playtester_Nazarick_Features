@@ -2,7 +2,7 @@
 
 Playtester für Magic: The Gathering (Commander) in einer einzigen HTML-Datei. Man spielt das eigene Deck gegen bis zu drei simulierte Gegner mit echten Decklisten.
 
-Nach dem Einschalten von GitHub Pages (Branch `main`, Ordner `/docs`) läuft das Spiel unter <https://mi3kk1.github.io/MTG-playtester/>. Jede Version gibt es außerdem als einzelne Datei unter „Releases“.
+Nach dem Einschalten von GitHub Pages (Branch `main`, Ordner `/docs`) läuft das Spiel unter <https://mi3kk1.github.io/MTG-playtester/>. Die Versionsnummer steht auf der Startseite und im Menü; jeder Versionswechsel ist im Verlauf als „Version NN“ zu finden.
 
 ## Aufbau
 
